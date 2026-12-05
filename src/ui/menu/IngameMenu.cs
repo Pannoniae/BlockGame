@@ -452,6 +452,10 @@ public class IngameMenu : Menu, IDisposable {
 
             debugStr.AppendFormat("sl:{0}, bl:{1}, i:{2}\n", sl, bl, inited);
             debugStr.AppendFormat("{0}{1}\n", p.onGround ? 'g' : '-', p.jumping ? 'j' : '-');
+            if (p.bb != null) {
+                debugStr.AppendFormat("bh: v:{0:0.00} ang:{1:0.0} cur:{2:0.000} acc:{3:0.000}\n",
+                    p.velocity.withoutY().Length(), p.bhAng, p.bhCur, p.bhAcc);
+            }
             if (i.targetedPos.HasValue) {
                 debugStr.AppendFormat("{0} {1} {2}, {3} {4} {5} {6} {7} {8}({9}) {10}\n", i.targetedPos.Value.X, i.targetedPos.Value.Y, i.targetedPos.Value.Z,
                     i.previousPos!.Value.X, i.previousPos.Value.Y, i.previousPos.Value.Z,
