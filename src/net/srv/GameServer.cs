@@ -176,7 +176,7 @@ public class GameServer : INetEventListener {
 
             lanName = properties.getString("motd", "A BlockGame server");
             if (properties.getBool("lanAnnounce", true)) {
-                caster = new Lancaster();
+                caster = new Lancaster(lanStatus);
             }
         }
 
@@ -410,10 +410,7 @@ public class GameServer : INetEventListener {
         netManager?.PollEvents();
         lanManager?.PollEvents();
 
-        var now = sw.ElapsedMilliseconds;
-        if (caster != null && caster.shouldSend(now)) {
-            caster.send(now, lanStatus());
-        }
+        caster?.tick(sw.ElapsedMilliseconds);
 
         updateMem();
 
@@ -1402,7 +1399,7 @@ public class GameServer : INetEventListener {
             lanManager = mgr;
             lanPort = mgr.LocalPort;
             lanName = $"{host} - {levelName}";
-            caster = new Lancaster();
+            caster = new Lancaster(lanStatus);
             Log.info($"Opened to LAN on port {lanPort}");
             return lanPort;
         }

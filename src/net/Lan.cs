@@ -45,7 +45,7 @@ public static class Lan {
 
     private static readonly byte[] pad = new byte[querySize - 5];
 
-    /** returns the message kind, or -1 if it isn't ours / is malformed */
+    /** returns the message id, or -1 if it isn't ours / is malformed */
     public static int read(NetDataReader r, out LanStatus st) {
         st = default;
         try {
@@ -53,8 +53,8 @@ public static class Lan {
                 return -1;
             }
 
-            var kind = r.GetByte();
-            if (kind == QUERY) {
+            var id = r.GetByte();
+            if (id == QUERY) {
                 return r.AvailableBytes >= querySize - 5 ? QUERY : -1;
             }
 
@@ -64,7 +64,7 @@ public static class Lan {
             st.players = r.GetUShort();
             st.maxPlayers = r.GetUShort();
             st.name = r.GetString(maxName);
-            return kind;
+            return id;
         }
         catch (Exception) {
             return -1;
@@ -102,6 +102,40 @@ public static class Lan {
     public static IPEndPoint norm(IPEndPoint ep) {
         return ep.Address.IsIPv4MappedToIPv6 ? new IPEndPoint(ep.Address.MapToIPv4(), ep.Port) : ep;
     }
+
+    public static Socket mcast(IPAddress addr) {
+        var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, addr.GetAddressBytes());
+        s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, 1);
+        return s;
+    }
+    
+    public static Socket? getBindGroup() {
+        try {
+            var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            if (OperatingSystem.IsWindows()) {
+                s.ExclusiveAddressUse = false;
+            }
+
+            s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            s.Bind(new IPEndPoint(IPAddress.Any, port));
+            foreach (var addr in getIPs()) {
+                try {
+                    s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership, new MulticastOption(group, addr));
+                }
+                catch (SocketException e) {
+                    Log.warn($"LAN: can't join group on {addr}: {e.SocketErrorCode}");
+                }
+            }
+
+            s.Blocking = false;
+            return s;
+        }
+        catch (SocketException e) {
+            Log.warn($"LAN: couldn't bind {port}: {e.SocketErrorCode}");
+            return null;
+        }
+    }
 }
 
 public struct LanStatus {
@@ -116,23 +150,65 @@ public struct LanStatus {
 /** multicasts the status every Lan.interval, serverside */
 public sealed class Lancaster {
     private readonly List<Socket> socks = [];
+    private readonly Socket? rx;
+    private readonly Func<LanStatus> status;
     private readonly NetDataWriter w = new();
+    private readonly NetDataReader r = new();
+    private readonly byte[] buf = new byte[512];
     private readonly IPEndPoint dest = new(Lan.group, Lan.port);
     private long lastSend = -Lan.interval;
     private long lastScan;
 
-    public bool shouldSend(long now) => now - lastSend >= Lan.interval;
+    public Lancaster(Func<LanStatus> status) {
+        this.status = status;
+        rx = Lan.getBindGroup();
+    }
 
-    public void send(long now, in LanStatus st) {
+    public void tick(long now) {
+        if (now - lastSend >= Lan.interval) {
+            send(now);
+        }
+
+        if (rx == null || rx.Available == 0) {
+            return;
+        }
+
+        EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+        while (rx.Available > 0) {
+            int n;
+            try {
+                n = rx.ReceiveFrom(buf, ref from);
+            }
+            catch (SocketException) {
+                break;
+            }
+
+            r.SetSource(buf, 0, n);
+            if (Lan.read(r, out _) != Lan.QUERY) {
+                continue;
+            }
+
+            w.Reset();
+            Lan.write(w, Lan.STATUS, status());
+            try {
+                rx.SendTo(w.Data, 0, w.Length, SocketFlags.None, from);
+            }
+            catch (SocketException) {
+                // they left, whatever
+            }
+        }
+    }
+
+    private void send(long now) {
         lastSend = now;
-        
+
         if (socks.Count == 0 || now - lastScan > 30000) {
             rescan();
             lastScan = now;
         }
 
         w.Reset();
-        Lan.write(w, Lan.ANNOUNCE, st);
+        Lan.write(w, Lan.ANNOUNCE, status());
         foreach (var s in socks) {
             try {
                 s.SendTo(w.Data, 0, w.Length, SocketFlags.None, dest);
@@ -144,13 +220,14 @@ public sealed class Lancaster {
     }
 
     private void rescan() {
-        close();
+        foreach (var s in socks) {
+            s.Dispose();
+        }
+        socks.Clear();
+
         foreach (var addr in Lan.getIPs()) {
             try {
-                var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-                s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, addr.GetAddressBytes());
-                s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, 1);
-                socks.Add(s);
+                socks.Add(Lan.mcast(addr));
             }
             catch (SocketException e) {
                 Log.warn($"LAN: can't announce on {addr}: {e.SocketErrorCode}");
@@ -164,6 +241,7 @@ public sealed class Lancaster {
         }
 
         socks.Clear();
+        rx?.Dispose();
     }
 }
 
@@ -178,68 +256,50 @@ public sealed class Lanlistener {
     public readonly Dictionary<uint, LanServer> servers = [];
     
     public int counter;
-
+    
     private readonly Socket? sock;
+    private readonly List<Socket> qs = [];
     private readonly byte[] buf = new byte[512];
     private readonly NetDataReader r = new();
+    private readonly NetDataWriter w = new();
+    private readonly IPEndPoint dest = new(Lan.group, Lan.port);
+    private long lastQuery = -Lan.interval;
 
     public Lanlistener() {
-        try {
-            var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            if (OperatingSystem.IsWindows()) {
-                s.ExclusiveAddressUse = false;
+        sock = Lan.getBindGroup();
+        foreach (var addr in Lan.getIPs()) {
+            try {
+                var s = Lan.mcast(addr);
+                s.Bind(new IPEndPoint(addr, 0));
+                s.Blocking = false;
+                qs.Add(s);
             }
-
-            s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-            s.Bind(new IPEndPoint(IPAddress.Any, Lan.port));
-            foreach (var addr in Lan.getIPs()) {
-                try {
-                    s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership, new MulticastOption(Lan.group, addr));
-                }
-                catch (SocketException e) {
-                    Log.warn($"LAN: can't listen on {addr}: {e.SocketErrorCode}");
-                }
+            catch (SocketException e) {
+                Log.warn($"LAN: can't query on {addr}: {e.SocketErrorCode}");
             }
-
-            s.Blocking = false;
-            sock = s;
-        }
-        catch (SocketException e) {
-            Log.warn($"LAN: discovery disabled, couldn't bind {Lan.port}: {e.SocketErrorCode}");
         }
     }
 
-    public void poll(long now) {
-        if (sock != null) {
-            EndPoint from = new IPEndPoint(IPAddress.Any, 0);
-            while (sock.Available > 0) {
-                int n;
+    public void poll(long now) { 
+        if (now - lastQuery >= Lan.interval) {
+            lastQuery = now;
+            w.Reset();
+            Lan.writeQuery(w);
+            foreach (var s in qs) {
                 try {
-                    n = sock.ReceiveFrom(buf, ref from);
+                    s.SendTo(w.Data, 0, w.Length, SocketFlags.None, dest);
                 }
                 catch (SocketException) {
-                    break;
-                }
-
-                r.SetSource(buf, 0, n);
-                if (Lan.read(r, out var st) != Lan.ANNOUNCE) {
-                    continue;
-                }
-
-                if (servers.TryGetValue(st.id, out var sv)) {
-                    if (sv.ep.Port != st.port) {
-                        sv.ep = new IPEndPoint(sv.ep.Address, st.port);
-                    }
-
-                    sv.st = st;
-                    sv.seen = now;
-                }
-                else {
-                    var ip = ((IPEndPoint)from).Address;
-                    servers[st.id] = new LanServer { ep = new IPEndPoint(ip, st.port), st = st, seen = now };
-                    counter++;
                 }
             }
+        }
+
+        if (sock != null) {
+            recv(sock, Lan.ANNOUNCE, now);
+        }
+
+        foreach (var s in qs) {
+            recv(s, Lan.STATUS, now);
         }
 
         foreach (var (id, sv) in servers) {
@@ -250,8 +310,47 @@ public sealed class Lanlistener {
         }
     }
 
+    private void recv(Socket s, int id, long now) {
+        if (s.Available == 0) {
+            return;
+        }
+
+        EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+        while (s.Available > 0) {
+            int n;
+            try {
+                n = s.ReceiveFrom(buf, ref from);
+            }
+            catch (SocketException) {
+                break;
+            }
+
+            r.SetSource(buf, 0, n);
+            if (Lan.read(r, out var st) != id) {
+                continue;
+            }
+
+            if (servers.TryGetValue(st.id, out var sv)) {
+                if (sv.ep.Port != st.port) {
+                    sv.ep = new IPEndPoint(sv.ep.Address, st.port);
+                }
+
+                sv.st = st;
+                sv.seen = now;
+            }
+            else {
+                var ip = ((IPEndPoint)from).Address;
+                servers[st.id] = new LanServer { ep = new IPEndPoint(ip, st.port), st = st, seen = now };
+                counter++;
+            }
+        }
+    }
+
     public void close() {
         sock?.Dispose();
+        foreach (var s in qs) {
+            s.Dispose();
+        }
     }
 }
 
