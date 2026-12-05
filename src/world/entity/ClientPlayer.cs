@@ -419,6 +419,8 @@ public class ClientPlayer : Player {
             strafeVector.X += 1;
         }
 
+        jumpHeld = Game.inputs.space.down();
+
         if (Game.inputs.space.down()) {
             if ((onGround || inLiquid) && !flyMode) {
                 jumping = true;

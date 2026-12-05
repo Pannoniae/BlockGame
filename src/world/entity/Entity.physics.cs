@@ -342,6 +342,8 @@ public partial class Entity {
             velocity.Y = double.Max(velocity.Y, -3);
         }
     }
+    
+    protected virtual double hfriction(double f) => f;
 
     protected virtual void applyFriction() {
         if (flyMode) {
@@ -361,7 +363,7 @@ public partial class Entity {
 
                 var belowPos = feetPosition.toBlockPos() + new Vector3I(0, -1, 0);
                 var below = world.getBlock(belowPos);
-                var f = Block.friction[below];
+                var f = hfriction(Block.friction[below]);
 
                 velocity.X *= f;
                 velocity.Z *= f;
@@ -369,8 +371,9 @@ public partial class Entity {
                 //}
             }
             else {
-                velocity.X *= AIR_FRICTION;
-                velocity.Z *= AIR_FRICTION;
+                var f = hfriction(AIR_FRICTION);
+                velocity.X *= f;
+                velocity.Z *= f;
                 velocity.Y *= VERTICAL_FRICTION;
             }
         }

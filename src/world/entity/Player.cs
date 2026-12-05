@@ -293,8 +293,50 @@ public class Player : Mob, CommandSource {
     }
 
     protected override void prePhysics(double dt) {
+        bb = inventory.anyBunnyBoots();
         updateInputVelocity(dt);
         applyInputMovement(dt);
+
+        if (bb != null) {
+            var h = velocity.X * velocity.X + velocity.Z * velocity.Z;
+            if (h > bb.cap * bb.cap) {
+                var s = bb.cap / double.Sqrt(h);
+                velocity.X *= s;
+                velocity.Z *= s;
+            }
+        }
+    }
+
+    // ============ BUNNY BOOTS ============
+    
+    public BunnyBoots? bb;
+
+    public bool jumpHeld;
+
+    /** a*f/(1-f) */
+    public const double BH_GROUND = GROUND_MOVE_SPEED * FRICTION / (1 - FRICTION);
+    public const double BH_AIR_WISH = BH_GROUND * (30.0 / 320.0);
+    public const double BH_ACCEL = 10;
+
+    private void quakeAccel(Vector3D wishdir, double wishspeed, double dt) {
+        var cur = velocity.X * wishdir.X + velocity.Z * wishdir.Z;
+        var add = wishspeed - cur;
+        if (add <= 0) {
+            inputVector = Vector3D.Zero;
+            return;
+        }
+
+        var acc = double.Min(BH_ACCEL * BH_GROUND * dt, add);
+        inputVector = new Vector3D(wishdir.X * acc, 0, wishdir.Z * acc);
+    }
+
+    protected override double hfriction(double f) {
+        // no air friction, and no ground friction while jump is held
+        if (bb != null && !flyMode && (!onGround || jumpHeld)) {
+            return 1;
+        }
+
+        return f;
     }
 
     public int lastDMGTick = int.MinValue / 2;
@@ -422,6 +464,11 @@ public class Player : Mob, CommandSource {
 
                 moveVector.Y = 0;
                 inputVector = new Vector3D(moveVector.X, 0, moveVector.Z);
+                
+                if (bb != null && !inLiquid && (!onGround || jumpHeld) && moveSpeed > 0) {
+                    var wishdir = moveVector / moveSpeed;
+                    quakeAccel(wishdir, onGround ? BH_GROUND : BH_AIR_WISH, dt);
+                }
             }
         }
         else {

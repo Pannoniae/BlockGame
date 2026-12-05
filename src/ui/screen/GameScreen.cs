@@ -202,6 +202,7 @@ public class GameScreen : Screen {
 
         Game.player.strafeVector = new Vector3D(0, 0, 0);
         Game.player.inputVector = new Vector3D(0, 0, 0);
+        Game.player.jumpHeld = false;
 
         if (!world.paused && !Game.lockingMouse) {
             if (currentMenu == INGAME_MENU) {

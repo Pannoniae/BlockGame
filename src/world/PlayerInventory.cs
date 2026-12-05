@@ -1,5 +1,6 @@
 using BlockGame.util;
 using BlockGame.world.block;
+using BlockGame.world.item;
 using BlockGame.world.item.inventory;
 
 namespace BlockGame.world;
@@ -51,6 +52,17 @@ public class PlayerInventory : Inventory {
 
     public ItemStack getSelected() {
         return slots[selected];
+    }
+    
+    public BunnyBoots? anyBunnyBoots() {
+        BunnyBoots? best = null;
+        foreach (var s in accessories) {
+            if (s.getItem() is BunnyBoots b && (best == null || b.cap > best.cap)) {
+                best = b;
+            }
+        }
+
+        return best;
     }
 
     public int size() {
