@@ -310,10 +310,10 @@ public class Mob : Entity {
         var dir = target - position;
         dir.Y = 0;
 
-        if (dir.Length() > 0.01) {
+        if (dir.Length() > 0.01 && !knocked) {
             dir = Vector3D.Normalize(dir);
-
-            var moveSpeed = (inLiquid ? LIQUID_MOVE_SPEED * 0.6 : GROUND_MOVE_SPEED * 0.6) * speedMul;
+            
+            var moveSpeed = (inLiquid ? LIQUID_MOVE_SPEED : onGround ? GROUND_MOVE_SPEED : AIR_MOVE_SPEED) * 0.6 * speedMul;
             velocity.X += dir.X * moveSpeed;
             velocity.Z += dir.Z * moveSpeed;
 

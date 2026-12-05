@@ -624,7 +624,7 @@ public class ClientPacketHandler : PacketHandler {
 
     public void handleEntityImpulse(EntityImpulsePacket p) {
         if (Game.player != null && p.entityID == Game.player.id) {
-            Entity.applyImpulse(ref Game.player.velocity, p.impulse);
+            Game.player.impulse(p.impulse);
         }
     }
 

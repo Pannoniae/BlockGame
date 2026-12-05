@@ -243,6 +243,7 @@ public partial class Entity(World world, string type) : Persistent {
         position = pos;
         prevPosition = pos;
         velocity = Vector3D.Zero;
+        kbVel = Vector3D.Zero;
         prevVelocity = Vector3D.Zero;
     }
 
@@ -681,11 +682,26 @@ public partial class Entity(World world, string type) : Persistent {
     }
 
     public const double KB_BASE = 14;
-    public const double KB_UP = 9;
+    public const double KB_UP = 6;
     public const double KB_UP_MAX = 6;
+
+    /**
+     * per-tick decay of kbVel
+     */
+    public const double KB_DECAY = 0.91;
+    public const double KB_DECAY_GROUND = 0.86;
+    public const double KB_DECAY_LIQUID = 0.82;
+
+    /** mobs stop pathing while kbVel is above this so they dont "jerk" */
+    public const double KB_AI_LOCK = 2;
 
     /** 0 = full knockback, 1 = immovable */
     public double kbResist;
+
+    /** horizontal knockback velocity */
+    public Vector3D kbVel;
+
+    public bool knocked => kbVel.X * kbVel.X + kbVel.Z * kbVel.Z > KB_AI_LOCK * KB_AI_LOCK;
 
     protected virtual Vector3D knockbackFrom(Entity src, double damage) {
         var dir = src is ProjectileEntity or SnowballEntity ? src.velocity.withoutY() : (position - src.position).withoutY();
@@ -698,11 +714,13 @@ public partial class Entity(World world, string type) : Persistent {
         var h = (KB_BASE + double.Sqrt(damage * 2)) * k;
         return new Vector3D(dir.X * h, KB_UP * k, dir.Z * h);
     }
-
-    public static void applyImpulse(ref Vector3D vel, Vector3D impulse) {
-        vel.X += impulse.X;
-        vel.Z += impulse.Z;
-        vel.Y = double.Min(vel.Y + impulse.Y, double.Max(vel.Y, KB_UP_MAX));
+    
+    public void impulse(Vector3D imp) {
+        velocity.X *= 0.5;
+        velocity.Z *= 0.5;
+        kbVel.X = kbVel.X * 0.5 + imp.X;
+        kbVel.Z = kbVel.Z * 0.5 + imp.Z;
+        velocity.Y = double.Min(velocity.Y + imp.Y, double.Max(velocity.Y, KB_UP_MAX));
     }
 
     /** heal entity. server only */
@@ -961,7 +979,7 @@ public partial class Entity(World world, string type) : Persistent {
 
     public void knockback(Vector3D force) {
         if (hasmovement) {
-            applyImpulse(ref velocity, force);
+            impulse(force);
         }
         else {
             pendingImpulse += force;

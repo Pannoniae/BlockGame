@@ -17,6 +17,13 @@ public partial class Entity {
         var di = 1 / dt;
         var oldPos = position;
         var blockPos = position.toBlockPos();
+        
+        collx = false;
+        collz = false;
+        
+        // push kb
+        velocity.X += kbVel.X;
+        velocity.Z += kbVel.Z;
 
         // collect potential collision targets
         collisions.Clear();
@@ -246,6 +253,8 @@ public partial class Entity {
         //if (hasXCollision) velocity.X = 0;
         //if (hasZCollision) velocity.Z = 0;
 
+        popkb();
+
         // is player on ground? check slightly below
         // on multiplayer clients, trust server's onGround for remote entities (not local player)
         if (false && !world.isServer && this is not ClientPlayer) {
@@ -267,6 +276,30 @@ public partial class Entity {
         if (onGround) {
             var feetPos = feetPosition.toBlockPos();
             Block.get(world.getBlock(feetPos.X, feetPos.Y - 1, feetPos.Z)).onStepped(world, feetPos.X, feetPos.Y - 1, feetPos.Z, this);
+        }
+    }
+    
+    private void popkb() {
+        if (collx || velocity.X == 0) {
+            kbVel.X = 0;
+        }
+        else {
+            velocity.X -= kbVel.X;
+        }
+
+        if (collz || velocity.Z == 0) {
+            kbVel.Z = 0;
+        }
+        else {
+            velocity.Z -= kbVel.Z;
+        }
+
+        var f = inLiquid ? KB_DECAY_LIQUID : onGround ? KB_DECAY_GROUND : KB_DECAY;
+        kbVel.X *= f;
+        kbVel.Z *= f;
+
+        if (kbVel.X * kbVel.X + kbVel.Z * kbVel.Z < 0.01) {
+            kbVel = Vector3D.Zero;
         }
     }
 
