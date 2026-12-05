@@ -138,7 +138,7 @@ public class TextBox : GUIElement {
     public override void draw() {
         // draw background (different colour when focused)
         //var bgColour = focused ? new Color(255, 255, 255, 60) : new Color(128, 128, 128, 128);
-        Game.gui.draw(Game.gui.guiTexture, new Vector2(bounds.X, bounds.Y), source: Button.button);
+        Game.gui.draw9PatchUI(GUIbounds.X, GUIbounds.Y, GUIbounds.Width, GUIbounds.Height, Button.button, 4, 4, 4, 4);
 
         // draw border if focused
         if (focused) {

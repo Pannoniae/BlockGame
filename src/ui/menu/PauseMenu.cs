@@ -61,7 +61,7 @@ namespace BlockGame.ui.menu {
                 return;
             }
 
-            var port = sv.openToLAN();
+            var port = sv.openToLAN(Settings.instance.playerName);
             Screen.GAME_SCREEN.CHAT.addMessage(port > 0
                 ? $"&aWorld opened to LAN on port &f{port}"
                 : "&cCouldn't open the world to LAN");

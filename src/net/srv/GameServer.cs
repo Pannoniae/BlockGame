@@ -18,6 +18,7 @@ using BlockGame.world.entity;
 using BlockGame.world.item;
 using BlockGame.world.item.inventory;
 using LiteNetLib;
+using LiteNetLib.Utils;
 using Molten;
 using Molten.DoublePrecision;
 
@@ -70,6 +71,10 @@ public class GameServer : INetEventListener {
     public int lanPort;
 
     public bool isOpenToLAN => lanManager != null;
+
+    private Lancaster? caster;
+    private readonly uint lanId = (uint)Random.Shared.Next();
+    private string lanName = "";
 
     /** what to load */
     private readonly string levelName;
@@ -149,7 +154,7 @@ public class GameServer : INetEventListener {
             this.generator = properties.getString("generator", "v3");
             ip = properties.getString("ip", "0.0.0.0");
             ip6 = properties.getString("ip6", "::");
-            port = properties.getInt("port", 31337);
+            port = properties.getInt("port", Constants.defaultPort);
         }
 
         if (isDedicated) {
@@ -157,6 +162,7 @@ public class GameServer : INetEventListener {
                 netManager = new NetManager(this);
                 netManager.ChannelsCount = 4; // 0-3 for different packet priorities
                 netManager.UseNativeSockets = true;
+                netManager.UnconnectedMessagesEnabled = true; // status queries from the server browser
                 netManager.Start(ip, ip6, port);
             }
             catch (Exception e) {
@@ -167,6 +173,11 @@ public class GameServer : INetEventListener {
 
             port = netManager.LocalPort;
             Log.info($"Server listening on port {port}");
+
+            lanName = properties.getString("motd", "A BlockGame server");
+            if (properties.getBool("lanAnnounce", true)) {
+                caster = new Lancaster();
+            }
         }
 
         if (isDedicated) {
@@ -398,6 +409,11 @@ public class GameServer : INetEventListener {
 
         netManager?.PollEvents();
         lanManager?.PollEvents();
+
+        var now = sw.ElapsedMilliseconds;
+        if (caster != null && caster.shouldSend(now)) {
+            caster.send(now, lanStatus());
+        }
 
         updateMem();
 
@@ -1001,8 +1017,24 @@ public class GameServer : INetEventListener {
     }
 
     public void OnNetworkReceiveUnconnected(System.Net.IPEndPoint remoteEndPoint, NetPacketReader reader, UnconnectedMessageType messageType) {
-        // ignore
+        if (Lan.read(reader, out _) == Lan.QUERY) {
+            var w = new NetDataWriter();
+            Lan.write(w, Lan.STATUS, lanStatus());
+            (netManager ?? lanManager)?.SendUnconnectedMessage(w, remoteEndPoint);
+        }
+
         reader.Recycle();
+    }
+
+    public LanStatus lanStatus() {
+        return new LanStatus {
+            id = lanId,
+            version = Constants.netVersion,
+            port = isDedicated ? port : lanPort,
+            players = connections.Count,
+            maxPlayers = maxPlayers,
+            name = lanName
+        };
     }
 
     public void OnNetworkLatencyUpdate(NetPeer peer, int latency) {
@@ -1322,6 +1354,7 @@ public class GameServer : INetEventListener {
         memConn?.pipe.close();
         netManager?.Stop();
         lanManager?.Stop();
+        caster?.close();
         saveUsers();
 
         if (isDedicated) {
@@ -1351,7 +1384,7 @@ public class GameServer : INetEventListener {
         }
     }
 
-    public int openToLAN(int port = 0) {
+    public int openToLAN(string host, int port = 0) {
         if (lanManager != null) {
             return lanPort;
         }
@@ -1360,6 +1393,7 @@ public class GameServer : INetEventListener {
             var mgr = new NetManager(this);
             mgr.ChannelsCount = 4;
             mgr.UseNativeSockets = true;
+            mgr.UnconnectedMessagesEnabled = true;
             if (!mgr.Start(port)) {
                 Log.error("Failed to open to LAN: couldn't bind to socket?");
                 return -1;
@@ -1367,6 +1401,8 @@ public class GameServer : INetEventListener {
 
             lanManager = mgr;
             lanPort = mgr.LocalPort;
+            lanName = $"{host} - {levelName}";
+            caster = new Lancaster();
             Log.info($"Opened to LAN on port {lanPort}");
             return lanPort;
         }

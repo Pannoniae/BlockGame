@@ -37,8 +37,12 @@ public abstract class ScrollableMenu : Menu {
         calculateScrollBounds();
     }
 
-    private void calculateScrollBounds() {
-        if (scrollables.Count == 0) return;
+    protected void calculateScrollBounds() {
+        if (scrollables.Count == 0) {
+            maxScrollY = 0;
+            scrollY = 0;
+            return;
+        }
 
         var maxY = scrollables.Max(e => e.GUIbounds.Bottom);
         var minY = scrollables.Min(e => e.GUIbounds.Top);
@@ -46,6 +50,7 @@ public abstract class ScrollableMenu : Menu {
 
         var totalContentHeight = maxY - minY;
         maxScrollY = Math.Max(0, totalContentHeight - viewportH);
+        scrollY = Math.Min(scrollY, maxScrollY);
     }
 
     public override void scroll(IMouse mouse, ScrollWheel scroll) {

@@ -51,6 +51,7 @@ public class Menu {
     public static StartupLoadingMenu STARTUP_LOADING;
     public static MainMenu MAIN_MENU;
     public static MultiplayerMenu MULTIPLAYER_MENU;
+    public static ServerEditMenu SERVER_EDIT;
     public static LevelSelectMenu LEVEL_SELECT;
     public static CreateWorldMenu CREATE_WORLD;
     public static ConfirmDialog CONFIRM_DIALOG;
@@ -89,6 +90,7 @@ public class Menu {
         //STARTUP_LOADING = new StartupLoadingMenu();
         MAIN_MENU = new MainMenu();
         MULTIPLAYER_MENU = new MultiplayerMenu();
+        SERVER_EDIT = new ServerEditMenu();
         LEVEL_SELECT = new LevelSelectMenu();
         CREATE_WORLD = new CreateWorldMenu();
         CONFIRM_DIALOG = new ConfirmDialog();

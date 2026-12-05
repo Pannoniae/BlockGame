@@ -67,6 +67,7 @@ public class Settings {
     public string texturePack = "vanilla";
 
     public string lastIP = "";
+    public readonly List<SavedServer> servers = [];
 
     public static readonly Settings instance = new();
 
@@ -190,6 +191,15 @@ public class Settings {
 
         tag.addString("lastIP", lastIP);
 
+        var list = new NBTList<NBTCompound>(NBTType.TAG_Compound, "servers");
+        foreach (var s in servers) {
+            var c = new NBTCompound();
+            c.addString("name", s.name);
+            c.addString("addr", s.addr);
+            list.add(c);
+        }
+        tag.addListTag("servers", list);
+
         SNBT.writeToFile(tag, "settings.snbt", true);
     }
 
@@ -267,10 +277,23 @@ public class Settings {
                 texturePack = tag.getString("texturePack");
             }
             lastIP = tag.getString("lastIP", "");
+            if (tag.has("servers")) {
+                servers.Clear();
+                var list = tag.getListTag<NBTCompound>("servers");
+                for (int i = 0; i < list.count(); i++) {
+                    var c = list.get(i);
+                    servers.Add(new SavedServer(c.getString("name", ""), c.getString("addr", "")));
+                }
+            }
         } catch (Exception e) {
             Log.warn("Failed to load settings", e);
 
             // todo load default settings if loading fails
         }
     }
+}
+
+public sealed class SavedServer(string name, string addr) {
+    public string name = name;
+    public string addr = addr;
 }

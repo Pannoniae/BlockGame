@@ -1,3 +1,4 @@
+using BlockGame.util;
 using BlockGame.util.log;
 using BlockGame.util.xNBT;
 
@@ -49,7 +50,9 @@ public class ServerProperties {
         props = new NBTCompound();
         props.addString("ip", "0.0.0.0");
         props.addString("ip6", "::");
-        props.addInt("port", 31337);
+        props.addInt("port", Constants.defaultPort);
+        props.addString("motd", "A BlockGame server");
+        props.addByte("lanAnnounce", 1);
         props.addInt("maxPlayers", 20);
         props.addString("levelName", "mplevel");
         props.addInt("renderDistance", 8);

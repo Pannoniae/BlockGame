@@ -49,6 +49,7 @@ public static class Constants {
     // Networking
     public const int netVersion = 9;
     public const string connectionKey = "BlockGame";
+    public const int defaultPort = 1337;
 
     /**
      * Content hash - computed at startup from all registered items/blocks.
