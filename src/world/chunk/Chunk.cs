@@ -9,7 +9,7 @@ using BoundingFrustum = BlockGame.util.meth.BoundingFrustum;
 namespace BlockGame.world.chunk;
 
 public class Chunk : IDisposable, IEquatable<Chunk> {
-    public const int CHUNKHEIGHT = 32;
+    public const int CHUNKHEIGHT = 8;
     public const int CHUNKSIZE = 16;
     public const int BIOMESIZE = 4;
     public const int CHUNKSIZESQ = CHUNKSIZE * CHUNKSIZE;
