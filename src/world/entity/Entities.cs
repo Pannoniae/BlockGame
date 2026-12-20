@@ -34,6 +34,7 @@ public class Entities {
 
     public static int COW;
     public static int PIG;
+    public static int MEME_PIG;
     public static int ZOMBIE;
     public static int EYE;
     public static int MUMMY;
@@ -58,6 +59,7 @@ public class Entities {
         GRENADE = register("grenade", w => new GrenadeEntity(w));
         COW = register("cow", w => new Cow(w));
         PIG = register("pig", w => new Pig(w));
+        MEME_PIG = register("meme_pig", w => new MemePig(w));
         ZOMBIE = register("zombie", w => new Zombie(w));
         EYE = register("eye", w => new DemonEye(w));
         MUMMY = register("mummy", w => new Mummy(w));

@@ -37,6 +37,8 @@ public class PlayerRenderer : MobRenderer<Player> {
         model.armRaise = item != ItemStack.EMPTY;
 
         model.sneaking = player.sneaking;
+        // TODO gate on player.inventory.armour[1] once the gold chestplate item exists
+        model.chestplate = true;
 
         base.render(mat, player, scale, interp);
 

@@ -44,6 +44,9 @@ public class Cube {
 
     public bool dside;
 
+    /** Grows the geometry only, UVs stay put (unlike exp) */
+    public float inflate;
+
 
     private Matrix4x4 cmat;
 
@@ -83,6 +86,11 @@ public class Cube {
         return this;
     }
 
+    public Cube inf(float e) {
+        inflate = e;
+        return this;
+    }
+
     public Cube mirror() {
         hmirror = !hmirror;
         return this;
@@ -102,12 +110,12 @@ public class Cube {
      * alternatively we could define all the props in some giant
      */
     public Cube gen(int xs, int ys) {
-        float x0 = offset.X;
-        float y0 = offset.Y;
-        float z0 = offset.Z;
-        float x1 = offset.X + extents.X;
-        float y1 = offset.Y + extents.Y;
-        float z1 = offset.Z + extents.Z;
+        float x0 = offset.X - inflate;
+        float y0 = offset.Y - inflate;
+        float z0 = offset.Z - inflate;
+        float x1 = offset.X + extents.X + inflate;
+        float y1 = offset.Y + extents.Y + inflate;
+        float z1 = offset.Z + extents.Z + inflate;
 
         float u0 = texCoords.X;
         float v0 = texCoords.Y;

@@ -3,6 +3,7 @@ using BlockGame.main;
 using BlockGame.util;
 using BlockGame.world;
 using BlockGame.world.entity;
+using Silk.NET.OpenGL.Legacy;
 
 namespace BlockGame.render.model;
 
@@ -22,8 +23,18 @@ public class HumanModel : EntityModel {
     public readonly Cube rightLeg = new Cube().pos(1.5f, 10, 0f).off(-1.5f, -10, -1.5f).ext(3, 10, 3).tex(0, 16).mirror().gen(xs, ys);
     public readonly Cube leftLeg = new Cube().pos(-1.5f, 10, 0f).off(-1.5f, -10, -1.5f).ext(3, 10, 3).tex(0, 16).gen(xs, ys);
 
+    // body overlay: 0.5 overhang on every side (7x11x4), own texture, unwrap at (0,0) -> 22x15 px.
+    // UVs are generated lazily from the real texture size so the png can be any size
+    public readonly Cube chest = new Cube().pos(0, 20, 0).off(-3.5f, -10.5f, -2f).ext(7, 11, 4).tex(0, 0);
+    // top 10px of the arms, 12x13 px unwrap at (0,15), shared by both.
+    // same size as the arm, 0.03 is just enough to not z-fight with it
+    public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15).mirror();
+    public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15);
+    private int cw, ch;
+
     public bool armRaise = false;
     public bool sneaking = false;
+    public bool chestplate = false;
 
     public override void render(MatrixStack mat, Entity e, float apos, float aspeed, float scale, double interp) {
         var tex = Game.textures.human;
@@ -125,6 +136,35 @@ public class HumanModel : EntityModel {
         leftArm.xfrender(ide, mat, scale);
         rightLeg.xfrender(ide, mat, scale);
         leftLeg.xfrender(ide, mat, scale);
+
+        if (chestplate) {
+            // different texture -> flush the skin batch, draw armour, rebind skin for the caller's end()
+            var ct = Game.textures.goldChest;
+            if (cw != ct.width || ch != ct.height) {
+                cw = ct.width;
+                ch = ct.height;
+                chest.gen(cw, ch);
+                rightSleeve.gen(cw, ch);
+                leftSleeve.gen(cw, ch);
+            }
+
+            chest.position = body.position;
+            chest.rotation = body.rotation;
+            rightSleeve.position = rightArm.position;
+            rightSleeve.rotation = rightArm.rotation;
+            leftSleeve.position = leftArm.position;
+            leftSleeve.rotation = leftArm.rotation;
+
+            ide.end();
+            Game.graphics.tex(0, ct);
+            ide.begin(PrimitiveType.Quads);
+            chest.xfrender(ide, mat, scale);
+            rightSleeve.xfrender(ide, mat, scale);
+            leftSleeve.xfrender(ide, mat, scale);
+            ide.end();
+            Game.graphics.tex(0, tex);
+            ide.begin(PrimitiveType.Quads);
+        }
 
         // restore arm positions
         leftArm.position = lpos;
