@@ -68,7 +68,7 @@ public class IngameMenu : Menu, IDisposable {
         version.shadowed = true;
         addElement(version);
         rendererText = new RichTextLayout {
-            Font = Game.gui.guiFontThin,
+            Font = Game.gui.guiFont,
             Text = "",
             Width = 150 * GUI.guiScale
         };
@@ -137,13 +137,13 @@ public class IngameMenu : Menu, IDisposable {
                 new Color(0, 255, 0, 150)); // 60 FPS line (green)
 
             // Draw FPS marker
-            gui.drawStringThin("60 FPS",
+            gui.drawString("60 FPS",
                 new Vector2(graphX + 5, sixtyFpsY - 12),
                 new Color(0, 255, 0));
 
             // Draw mode indicator
             string modeText = segmentedMode ? "[F4] Segmented" : "[F4] Simple";
-            gui.drawStringThin(modeText,
+            gui.drawString(modeText,
                 new Vector2(graphX + GRAPH_WIDTH - 80, graphY - 40),
                 new Color(200, 200, 200));
 
@@ -189,7 +189,7 @@ public class IngameMenu : Menu, IDisposable {
             new RectangleF(graphX, tpsLineY, width, 1),
             new Color(0, 255, 0, 150));
 
-        gui.drawStringThin("60 TPS",
+        gui.drawString("60 TPS",
             new Vector2(graphX + 5, tpsLineY - 12),
             new Color(0, 255, 0));
 
@@ -309,7 +309,7 @@ public class IngameMenu : Menu, IDisposable {
         yOffset = 10;
         for (int i = 0; i < ProfileSection.SECTION_COUNT; i++) {
             // Draw label
-            gui.drawStringThin(Profiler.getSectionName((ProfileSectionName)i),
+            gui.drawString(Profiler.getSectionName((ProfileSectionName)i),
                 new Vector2(legendX + 12, legendY + yOffset - 16),
                 new Color(200, 200, 200));
             yOffset += 24;
@@ -338,7 +338,7 @@ public class IngameMenu : Menu, IDisposable {
         var screen = (GameScreen)this.screen;
         if (screen.debugScreen && !screen.fpsOnly) {
             var ver = getElement("version");
-            Game.gui.drawStringThin(debugStr.AsSpan(),
+            Game.gui.drawString(debugStr.AsSpan(),
                 new Vector2(ver.bounds.Left, ver.bounds.Bottom), Color.White);
             Game.gui.drawRString(rendererText,
                 new Vector2(Game.width - 2, 2), TextHorizontalAlignment.Right, Color.White);
@@ -346,8 +346,8 @@ public class IngameMenu : Menu, IDisposable {
             // server stats=
             if (debugStrS.Length > 0) {
                 var sp = debugStrS.AsSpan();
-                var sz = Game.gui.measureStringThin(sp);
-                Game.gui.drawStringThin(sp,
+                var sz = Game.gui.measureString(sp);
+                Game.gui.drawString(sp,
                     new Vector2(Game.width - sz.X - 4, Game.height - GRAPH_HEIGHT - GRAPH_PADDING - sz.Y - 4),
                     Color.White);
             }
@@ -378,7 +378,7 @@ public class IngameMenu : Menu, IDisposable {
 
         var blockStr = Item.get(stack.id).getName(stack);
         Game.gui.drawStringCentredUI(blockStr, new Vector2(Game.gui.uiCentreX, Game.gui.uiHeight - 36),
-            Color.White);
+            Color.White, Game.gui.guiFontScribe);
     }
 
     public void Dispose() {
@@ -541,7 +541,7 @@ public class IngameMenu : Menu, IDisposable {
                 Settings.instance.rendererMode.yes());
             // calculate textwidth
             rendererText = new RichTextLayout {
-                Font = gui.guiFontThin,
+                Font = gui.guiFont,
                 Text = debugStrG.ToString(),
                 Width = 150 * GUI.guiScale
             };

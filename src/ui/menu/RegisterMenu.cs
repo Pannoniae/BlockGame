@@ -21,6 +21,8 @@ public class RegisterMenu : Menu {
     public RegisterMenu() {
         // title
         var title = Text.createText(this, "title", new Vector2I(0, 32), "Create Account");
+        title.scale = 2f;
+        title.font = Game.gui.guiFontScribe;
         title.horizontalAnchor = HorizontalAnchor.CENTREDCONTENTS;
         title.verticalAnchor = VerticalAnchor.TOP;
         addElement(title);

@@ -53,6 +53,7 @@ public static class EntityRenderers {
         register(Entities.ARROW, new ArrowEntityRenderer());
         register(Entities.SNOWBALL, new SnowballEntityRenderer());
         register(Entities.GRENADE, new GrenadeEntityRenderer());
+        register(Entities.TNT, new TNTEntityRenderer());
         register(Entities.MUMMY, new MobRenderer<Mummy>(new MummyModel()));
         register(Entities.DODO, new MobRenderer<Dodo>(new DodoModel()));
         register(Entities.BIGEYE, new MobRenderer<BigEye>(new BigEyeModel()));

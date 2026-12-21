@@ -31,15 +31,14 @@ public class LoadingMenu : Menu, ProgressUpdater {
 
     public LoadingMenu() {
         titleText = Text.createText(this, "titleText", new Vector2I(0, 0), "Loading world");
+        titleText.font = Game.gui.guiFontScribe;
         //titleText.updateLayout();
         titleText.centreContents();
-        //titleText.thin = true;
         addElement(titleText);
 
         statusText = Text.createText(this, "statusText", new Vector2I(0, 25), "Initializing...");
         //statusText.updateLayout();
         statusText.centreContents();
-        //statusText.thin = true;
         addElement(statusText);
 
         progressBar = new ProgressBar(this, "progressBar", 200, 3);
@@ -49,7 +48,7 @@ public class LoadingMenu : Menu, ProgressUpdater {
 
         tipText = Text.createText(this, "tipText", new Vector2I(0, 55), "Tip: " + Game.instance.getRandomTip());
         tipText.centreContents();
-        tipText.thin = true;
+        tipText.font = Game.gui.guiFontScribe;
         tipText.updateLayout();
         addElement(tipText);
 

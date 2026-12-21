@@ -23,6 +23,8 @@ public class ServerEditMenu : Menu {
 
     public ServerEditMenu() {
         title = Text.createText(this, "title", new Vector2I(0, 32), "Add Server");
+        title.scale = 2f;
+        title.font = Game.gui.guiFontScribe;
         title.horizontalAnchor = HorizontalAnchor.CENTREDCONTENTS;
         title.verticalAnchor = VerticalAnchor.TOP;
         addElement(title);

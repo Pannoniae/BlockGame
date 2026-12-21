@@ -11,6 +11,8 @@ public class DisconnectedMenu : Menu {
     public DisconnectedMenu() {
         // title
         titleText = Text.createText(this, "title", new Vector2I(0, -48), "Disconnected");
+        titleText.scale = 2f;
+        titleText.font = Game.gui.guiFontScribe;
         titleText.horizontalAnchor = HorizontalAnchor.CENTREDCONTENTS;
         titleText.verticalAnchor = VerticalAnchor.CENTREDCONTENTS;
 

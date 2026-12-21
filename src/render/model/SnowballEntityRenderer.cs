@@ -25,8 +25,7 @@ public class SnowballEntityRenderer : EntityRenderer<SnowballEntity> {
         mat.translate(-0.5f, -0.5f, 0f);
 
         // get lighting
-        var pos = snowball.position.toBlockPos();
-        var l = snowball.world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = snowball.getRenderLight();
         var lightVal = WorldRenderer.getLightColour((byte)(l & 15), (byte)(l >> 4));
 
         // create temporary ItemStack

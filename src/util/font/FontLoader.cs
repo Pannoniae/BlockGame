@@ -1,5 +1,4 @@
 using FontStashSharp;
-using FontStashSharp.Rasterizers.FreeType;
 
 namespace BlockGame.util.font;
 
@@ -9,13 +8,20 @@ public class FontLoader {
     public TextRenderer3D renderer3D;
     public TextRendererBlockEntity rendererBlockEntity;
     public FontSystem fontSystem;
-    public FontSystem fontSystemThin;
-    public FontSystem fontSystemThinl;
-    public float thinFontAspectRatio = 0.75f; // 3:4 ratio (narrower)
+    /** the quirky one, for flavour (titles, signs) */
+    public FontSystem fontSystemScribe;
+    public FontSystem fontSystemVoynich;
+    /** same as scribe, but it needs its own textures because they're linear */
+    public FontSystem fontSystemLinear;
 
-    public FontLoader(string name, string name2) {
+    private const string SCRIBE = "fonts/scribe.pixfont";
+    private const string PLAIN = "fonts/plain.pixfont";
+    private const string VOYNICH = "fonts/voynich.pixfont";
+    private const string VGA = "fonts/BmPlus_IBM_VGA_9x16.otb";
+
+    public FontLoader() {
         var settings = new FontSystemSettings {
-            FontLoader = new FreeTypeLoader(),
+            FontLoader = new PixFontLoader(),
             TextureWidth = 256,
             TextureHeight = 256
         };
@@ -24,15 +30,29 @@ public class FontLoader {
         renderer3D = new TextRenderer3D();
         rendererBlockEntity = new TextRendererBlockEntity();
 
-        // todo hack something together in a better way
-        fontSystem = new FontSystem(settings);
-        using var s = Assets.open(name);
-        fontSystem.AddFont(s);
-        fontSystemThin = new FontSystem(settings);
-        using FileStream s2 = Assets.open(name2);
-        fontSystemThin.AddFont(s2);
-        fontSystemThinl = new FontSystem(settings);
-        using FileStream s3 = Assets.open(name2);
-        fontSystemThinl.AddFont(s3);
+        fontSystem = load(settings, [PLAIN], [VGA]);
+        fontSystemScribe = load(settings, [PLAIN, SCRIBE], [VGA]);
+        fontSystemVoynich = load(settings, [VOYNICH], [PLAIN, SCRIBE], [VGA]);
+        fontSystemLinear = load(settings, [PLAIN, SCRIBE], [VGA]);
+    }
+
+    /** the files in one font are glued together, the last one wins. scribe is just the letters which aren't like plain */
+    private static FontSystem load(FontSystemSettings settings, params ReadOnlySpan<string[]> fonts) {
+        var fs = new FontSystem(settings);
+        foreach (var files in fonts) {
+            var ms = new MemoryStream();
+            foreach (var file in files) {
+                using var s = Assets.open(file);
+                s.CopyTo(ms);
+                if (files.Length > 1) {
+                    // the last glyph ends at a blank line
+                    ms.Write("\n\n"u8);
+                }
+            }
+
+            fs.AddFont(ms.ToArray());
+        }
+
+        return fs;
     }
 }

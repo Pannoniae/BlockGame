@@ -128,8 +128,8 @@ public partial class World {
         }
     }
 
-    /** spawn block drop as item entity with randomised position and velocity */
-    public void spawnBlockDrop(int x, int y, int z, Item item, int count, int metadata) {
+    /** spawn block drop as item entity with randomised position and velocity. if vel is set, it gets thrown instead */
+    public void spawnBlockDrop(int x, int y, int z, Item item, int count, int metadata, Vector3D? vel = null) {
 
         if (!isServer) {
             return;
@@ -154,6 +154,10 @@ public partial class World {
             random.NextSingle() * 0.3 + 0.1,
             (random.NextSingle() - 0.5) * 0.3
         );
+
+        if (vel.HasValue) {
+            itemEntity.yeet(vel.Value);
+        }
 
         addEntity(itemEntity);
     }

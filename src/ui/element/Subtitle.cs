@@ -24,7 +24,7 @@ public class Subtitle : GUIElement {
         colour = new Color(255, 255, 0, 255);
 
         textScaledSize = true;
-        var textSize = Game.gui.measureStringUI(subtitleText, thin: true) * GUI.TEXTSCALEV * textScale;
+        var textSize = Game.gui.measureStringUI(subtitleText, Game.gui.guiFontLinear) * GUI.TEXTSCALEV * textScale;
         guiPosition.Width = (int)textSize.X;
         guiPosition.Height = (int)textSize.Y;
     }
@@ -45,10 +45,10 @@ public class Subtitle : GUIElement {
         var cy = bounds.Y + bounds.Height / 2f;
 
         // (origin is in local text space before scaling)
-        var size = Game.gui.guiFontThinl.MeasureString(subtitleText);
+        var size = Game.gui.guiFontLinear.MeasureString(subtitleText);
         var origin = size / 2f;
 
-        Game.gui.guiFontThinl.DrawText(
+        Game.gui.guiFontLinear.DrawText(
             Game.fontLoader.rendererl,
             subtitleText,
             new Vector2(cx, cy),
@@ -60,7 +60,7 @@ public class Subtitle : GUIElement {
             effectAmount: 1
         );
 
-        Game.gui.guiFontThinl.DrawText(
+        Game.gui.guiFontLinear.DrawText(
             Game.fontLoader.rendererl,
             subtitleText,
             new Vector2(cx, cy),

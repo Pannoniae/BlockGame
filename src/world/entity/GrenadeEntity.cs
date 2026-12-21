@@ -1,5 +1,3 @@
-using BlockGame.main;
-using BlockGame.render;
 using BlockGame.util;
 using BlockGame.util.xNBT;
 using BlockGame.world.block;
@@ -114,23 +112,8 @@ public class GrenadeEntity : Entity {
             }
         }
 
-        // spawn explosion particles
-        if (world.isClient) {
-            for (int i = 0; i < 24; i++) {
-                // random direction on sphere
-                var theta = Game.clientRandom.NextDouble() * Math.PI * 2;
-                var phi = Math.Acos(2 * Game.clientRandom.NextDouble() - 1);
-
-                var dir = new Vector3D(
-                    Math.Sin(phi) * Math.Cos(theta),
-                    Math.Sin(phi) * Math.Sin(theta),
-                    Math.Cos(phi)
-                );
-
-                var particle = new ExplosionParticle(world, position, dir);
-                world.particles.add(particle);
-            }
-        }
+        // much smaller than TNT
+        Explosion.sendExplode(position, 1.5f);
     }
 
     protected override void readx(NBTCompound data) {

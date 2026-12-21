@@ -227,6 +227,8 @@ public partial class Block {
     public static Block BUTTON;
     public static Block IC_DETECTOR;
     public static Block OBSERVER;
+
+    public static TNTBlock TNT;
     
     public static void preLoad() {
         if (!Net.mode.isDed()) {
@@ -1364,6 +1366,12 @@ public partial class Block {
         WIRE.itemLike();
         WIRE.material(Material.METAL);
         WIRE.setHardness(0.1);
+
+        TNT = register("tnt", new TNTBlock("TNT"));
+        TNT.setTex(grassUVs(17, 1, 16, 1, 18, 1));
+        TNT.setModel(BlockModel.makeCube(TNT));
+        TNT.material(Material.ORGANIC);
+        TNT.setFlammable(100);
 
 
         // set default hardness for blocks that haven't set it

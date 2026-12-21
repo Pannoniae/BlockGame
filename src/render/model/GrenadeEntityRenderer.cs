@@ -23,8 +23,7 @@ public class GrenadeEntityRenderer : EntityRenderer<GrenadeEntity> {
         mat.translate(-0.5f, -0.5f, 0f);
 
         // get lighting
-        var pos = grenade.position.toBlockPos();
-        var l = grenade.world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = grenade.getRenderLight();
         var lightVal = WorldRenderer.getLightColour((byte)(l & 15), (byte)(l >> 4));
 
         // todo fix this up

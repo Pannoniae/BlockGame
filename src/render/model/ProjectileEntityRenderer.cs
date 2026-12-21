@@ -15,8 +15,7 @@ public abstract class ProjectileEntityRenderer<T> : EntityRenderer<T> where T : 
 
     // unified lighting lookup
     public Color getLighting(T projectile) {
-        var pos = projectile.position.toBlockPos();
-        var l = projectile.world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = projectile.getRenderLight();
         return WorldRenderer.getLightColour((byte)(l & 15), (byte)(l >> 4));
     }
 

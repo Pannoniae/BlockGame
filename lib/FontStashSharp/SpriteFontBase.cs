@@ -294,12 +294,33 @@ namespace FontStashSharp
             InternalGetGlyphs(new TextSource(text), position, origin, scale, characterSpacing, lineSpacing, effect, effectAmount, result);
 
 
+		// the height comes from the lines, NOT from the ink. otherwise centred text jumps up when there's a "g" in it
+		private float MeasureHeight(TextSource source, Vector2? scale, float lineSpacing)
+		{
+			if (source.IsNull)
+			{
+				return 0;
+			}
+
+			var lines = 1;
+			int codepoint;
+			while (source.GetNextCodepoint(out codepoint))
+			{
+				if (codepoint == '\n')
+				{
+					++lines;
+				}
+			}
+
+			return (lines * LineHeight + (lines - 1) * lineSpacing) * (scale ?? Utility.DefaultScale).Y;
+		}
+
 		public Vector2 MeasureString(string text, Vector2? scale = null,
 			float characterSpacing = 0.0f, float lineSpacing = 0.0f,
 			FontSystemEffect effect = FontSystemEffect.None, int effectAmount = 0)
 		{
 			var bounds = TextBounds(text, Utility.Vector2Zero, scale, characterSpacing, lineSpacing, effect, effectAmount);
-			return new Vector2(bounds.X2, bounds.Y2);
+			return new Vector2(bounds.X2, MeasureHeight(new TextSource(text), scale, lineSpacing));
 		}
 
         public Vector2 MeasureString(ReadOnlySpan<char> text, Vector2? scale = null,
@@ -307,7 +328,7 @@ namespace FontStashSharp
             FontSystemEffect effect = FontSystemEffect.None, int effectAmount = 0)
         {
             var bounds = TextBounds(text, Utility.Vector2Zero, scale, characterSpacing, lineSpacing, effect, effectAmount);
-            return new Vector2(bounds.X2, bounds.Y2);
+            return new Vector2(bounds.X2, MeasureHeight(new TextSource(text), scale, lineSpacing));
         }
 
 		public Vector2 MeasureString(StringBuilder text, Vector2? scale = null,
@@ -315,7 +336,7 @@ namespace FontStashSharp
 			FontSystemEffect effect = FontSystemEffect.None, int effectAmount = 0)
 		{
 			var bounds = TextBounds(text, Utility.Vector2Zero, scale, characterSpacing, lineSpacing, effect, effectAmount);
-			return new Vector2(bounds.X2, bounds.Y2);
+			return new Vector2(bounds.X2, MeasureHeight(new TextSource(text), scale, lineSpacing));
 		}
 
 		internal abstract float GetKerning(FontGlyph glyph, FontGlyph prevGlyph);

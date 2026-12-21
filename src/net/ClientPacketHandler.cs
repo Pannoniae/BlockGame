@@ -88,6 +88,9 @@ public class ClientPacketHandler : PacketHandler {
             case EntityImpulsePacket p:
                 handleEntityImpulse(p);
                 break;
+            case ExplosionPacket p:
+                handleExplosion(p);
+                break;
             case ServerStatsPacket p:
                 handleServerStats(p);
                 break;
@@ -626,6 +629,28 @@ public class ClientPacketHandler : PacketHandler {
         if (Game.player != null && p.entityID == Game.player.id) {
             Game.player.impulse(p.impulse);
         }
+    }
+
+    public void handleExplosion(ExplosionPacket p) {
+        var world = Game.world;
+        if (world == null) {
+            return;
+        }
+
+        var rng = Game.clientRandom;
+        var count = (int)(p.power * 16);
+        for (int i = 0; i < count; i++) {
+            // random direction sphere
+            var th = rng.NextDouble() * double.Pi * 2;
+            var y = 2 * rng.NextDouble() - 1;
+            var r = double.Sqrt(1 - y * y);
+            var dir = new Vector3D(r * double.Cos(th), y, r * double.Sin(th));
+
+            // spread them out so it fills the crater
+            world.particles.add(new ExplosionParticle(world, p.position + dir * (rng.NextDouble() * p.power * 0.5), dir));
+        }
+
+        Game.snd.play("misc/explosion", p.position, 0.9f + rng.NextSingle() * 0.2f);
     }
 
     public void handleEntityState(EntityStatePacket p) {

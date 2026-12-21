@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using BlockGame.main;
+using BlockGame.util;
 using BlockGame.world;
 using BlockGame.world.block;
 using BlockGame.world.block.entity;
@@ -19,7 +20,8 @@ public class SignRenderer : BlockEntityRenderer<SignBlockEntity> {
 
     public void render(MatrixStack mat, BlockEntity be, float scale, double interp) {
         var sign = (SignBlockEntity)be;
-        var font = Game.fontLoader.fontSystemThin.GetFont(16);
+        var font = Game.fontLoader.fontSystemScribe.GetFont(16);
+        var voynich = Game.fontLoader.fontSystemVoynich.GetFont(16);
         var renderer = Game.fontLoader.rendererBlockEntity;
         var ide = EntityRenderers.ide;
 
@@ -80,19 +82,28 @@ public class SignRenderer : BlockEntityRenderer<SignBlockEntity> {
                 continue;
             }
 
-            var s = font.MeasureString(line);
-            s.X *= Game.fontLoader.thinFontAspectRatio;
-
             var lineY = i * (LINE_SPACING_BLOCKS / FONT_SCALE); // block to font pixels
-            var textPos = new Vector2(-s.X / 2, lineY);
-
-            var sc = new Vector2(1f, 1f);
-
-            var asc = new Vector2(sc.X * Game.fontLoader.thinFontAspectRatio, sc.Y);
-
-            // draw
             var dummyMatrix = Matrix4x4.Identity;
-            font.DrawText(renderer, line, textPos, FSColor.Black, ref dummyMatrix, scale: asc);
+
+            // most signs don't have any formatting, don't generate garbage for them
+            if (!line.Contains('&')) {
+                font.DrawText(renderer, line, new Vector2(-font.MeasureString(line).X / 2, lineY), FSColor.Black, ref dummyMatrix);
+                continue;
+            }
+
+            var segments = TextColours.parse(line, Color.Black);
+            var w = 0f;
+            foreach (var seg in segments) {
+                w += (seg.voynich ? voynich : font).MeasureString(seg.text).X;
+            }
+
+            var x = -w / 2;
+            foreach (var seg in segments) {
+                var f = seg.voynich ? voynich : font;
+                var c = seg.color;
+                f.DrawText(renderer, seg.text, new Vector2(x, lineY), new FSColor(c.R, c.G, c.B, c.A), ref dummyMatrix, textStyle: seg.style);
+                x += f.MeasureString(seg.text).X;
+            }
         }
 
         ide.end();

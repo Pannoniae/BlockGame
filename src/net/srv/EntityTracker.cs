@@ -28,7 +28,12 @@ public class EntityTracker {
         public double lastSentHp = double.NaN;
         public int hpTicks;
 
+        /** sent a move since the last reliable stop */
         public bool wasMoving;
+
+        /** where the entity was last tick */
+        public Vector3D lastPos;
+        public Vector3 lastRot;
 
         /** so a permanently broken entity logs once, not sixty times a second */
         public bool warnedNaN;
@@ -54,6 +59,8 @@ public class EntityTracker {
             entity = entity,
             lastSentPos = entity.position,
             lastSentRot = entity.rotation,
+            lastPos = entity.position,
+            lastRot = entity.rotation,
             ticksSinceUpdate = 0,
         };
 
@@ -121,26 +128,34 @@ public class EntityTracker {
         // threshold: 0.0625 blocks (1/16) or 0.5deg
         const double MOVE_THRESHOLD_SQ = 0.0625 * 0.0625;
         const float ROT_THRESHOLD_SQ = 0.5f * 0.5f;
-        const int KEEPALIVE = 40;
+        const int KEEPALIVE = 600;
 
         t.ticksSinceUpdate++;
 
-        bool moved = Vector3D.DistanceSquared(entity.position, t.lastSentPos) > MOVE_THRESHOLD_SQ;
+        bool ballistic = !entity.onGround && !entity.flyMode && !entity.inLiquid;
+
+        bool moved = Vector3D.DistanceSquared(entity.position, t.lastSentPos) > MOVE_THRESHOLD_SQ ||
+                     ballistic && entity.position != t.lastSentPos;
         bool rotated = Vector3.DistanceSquared(entity.rotation, t.lastSentRot) > ROT_THRESHOLD_SQ;
 
+        // NOT prevPosition, server players move between ticks so this is always true..
+        bool still = entity.position == t.lastPos && entity.rotation == t.lastRot;
+        t.lastPos = entity.position;
+        t.lastRot = entity.rotation;
+
         // came to rest under the threshold: send where it actually stopped, or the client coasts up to 1/16 past it
-        // and sits there until the keepalive. (server players always land here - packets beat savePrevVars)
-        bool settled = !moved && entity.position == entity.prevPosition && entity.position != t.lastSentPos;
+        // and sits there until the keepalive.
+        bool settled = !moved && still && entity.position != t.lastSentPos;
 
         // hard stop (wall, landing): the stop was sent as a normal move, so without this the client extrapolates
         // a full tick past it and holds there until the keepalive. half a block into the wall for an arrow
-        bool stopped = !moved && t.wasMoving;
+        bool stopped = !moved && !rotated && !settled && still && t.wasMoving;
 
         if (!moved && !rotated && !settled && !stopped && t.ticksSinceUpdate < KEEPALIVE) {
             return;
         }
 
-        t.wasMoving = moved || settled;
+        t.wasMoving = moved || rotated || settled;
 
         var packet = new EntityPositionRotationPacket {
             entityID = entity.id,
@@ -149,9 +164,11 @@ public class EntityTracker {
             rotation = entity.rotation,
         };
 
-        // unreliable is fine
+        // unreliable is fine, the next one fixes it. except for a stop cuz there's no next one!
+        // (unordered, the client drops stale ticks anyway)
+        var method = stopped ? DeliveryMethod.ReliableUnordered : DeliveryMethod.Unreliable;
         foreach (var viewer in t.viewers) {
-            viewer.send(packet, DeliveryMethod.Unreliable);
+            viewer.send(packet, method);
         }
 
         t.lastSentPos = entity.position;
@@ -311,6 +328,10 @@ public class EntityTracker {
                 buf.writeByte(fb.blockMeta);
                 break;
 
+            case TNTEntity tnt:
+                buf.writeInt(tnt.fuse);
+                break;
+
             case ArrowEntity arrow:
                 buf.writeInt(arrow.owner?.id ?? -1);
                 break;
@@ -339,6 +360,10 @@ public class EntityTracker {
             case FallingBlockEntity fb:
                 fb.blockID = buf.readUShort();
                 fb.blockMeta = buf.readByte();
+                break;
+
+            case TNTEntity tnt:
+                tnt.fuse = buf.readInt();
                 break;
 
             case ArrowEntity arrow:

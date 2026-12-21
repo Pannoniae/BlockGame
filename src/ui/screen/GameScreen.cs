@@ -775,7 +775,7 @@ public class GameScreen : Screen {
 
                             gui.drawUI(gui.colourTexture, RectangleF.FromLTRB(4, msgHeight, 4 + lineWidth + 4, msgHeight + 9),
                                 color: new Color(0, 0, 0, MathF.Min(a, 0.5f)));
-                            gui.drawColouredStringUIThin(wrappedLines[lineIdx], new Vector2(6, msgHeight), a);
+                            gui.drawColouredStringUI(wrappedLines[lineIdx], new Vector2(6, msgHeight), a);
 
                             yOffset += 8;
                         }
@@ -808,9 +808,7 @@ public class GameScreen : Screen {
     private List<string> wrapChatMessage(string message, float maxWidth) {
         var lines = new List<string>();
 
-        // strip color codes to measure actual text width
-        var plainText = TextColours.strip(message);
-        var fullWidth = Game.gui.measureStringUIThin(plainText).X;
+        var fullWidth = Game.gui.measureColouredStringUI(message);
 
         // if it fits, no wrapping needed
         if (fullWidth <= maxWidth) {
@@ -825,8 +823,7 @@ public class GameScreen : Screen {
 
         foreach (var word in words) {
             var testLine = currentLine.Length == 0 ? word : currentLine + " " + word;
-            var testPlain = TextColours.strip(testLine);
-            var testWidth = Game.gui.measureStringUIThin(testPlain).X;
+            var testWidth = Game.gui.measureColouredStringUI(testLine);
 
             if (testWidth <= maxWidth) {
                 currentLine = testLine;
@@ -860,8 +857,7 @@ public class GameScreen : Screen {
 
     /** measure width of chat line including color codes */
     private float measureChatLineWidth(string line) {
-        var plain = TextColours.strip(line);
-        return Game.gui.measureStringUIThin(plain).X;
+        return Game.gui.measureColouredStringUI(line);
     }
 
     private void drawPlayerList(GUI gui) {
@@ -902,7 +898,7 @@ public class GameScreen : Screen {
         int yPos = y + padding + headerHeight;
         foreach (var player in players) {
             // player name (left aligned)
-            gui.drawStringUIThin(player.username,
+            gui.drawStringUI(player.username,
                 new Vector2(x + padding, yPos),
                 Color.White);
 

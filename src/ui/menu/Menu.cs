@@ -2,6 +2,7 @@ using System.Numerics;
 using BlockGame.main;
 using BlockGame.ui.element;
 using BlockGame.util;
+using FontStashSharp;
 using Molten;
 using Silk.NET.Input;
 using Silk.NET.OpenGL.Legacy;
@@ -130,13 +131,13 @@ public class Menu {
     }
 
     public virtual void draw() {
-        
         foreach (var element in elements.Values) {
             if (element.active) {
                 element.draw();
             }
         }
     }
+
     public static Vector2 MOUSEPOSPADDING => new Vector2(10 * GUI.guiScale, 6 * GUI.guiScale);
 
     public virtual void postDraw() {
@@ -148,7 +149,8 @@ public class Menu {
 
         var tooltipLines = getTooltipLines();
         if (tooltipLines != null && tooltipLines.Length > 0) {
-            drawTooltip(tooltipLines);
+            // the name is in the game, the description isn't
+            drawTooltip(tooltipLines, Game.gui.guiFontScribe);
         } else {
             var tooltip = getTooltipText();
             if (!string.IsNullOrEmpty(tooltip)) {
@@ -162,18 +164,18 @@ public class Menu {
         return hoveredElement?.tooltip;
     }
 
-    /** Override to provide multi-line tooltip (takes priority over getTooltipText) */
+    /** Override to provide multi-line tooltip, the first line is the name (takes priority over getTooltipText) */
     protected virtual string[]? getTooltipLines() {
         return null;
     }
 
     /** Draw a tooltip at mouse position with the given text */
     protected static void drawTooltip(string tooltip) {
-        drawTooltip([tooltip]);
+        drawTooltip(tooltip.Split('\n'));
     }
 
     /** Draw a multi-line tooltip at mouse position */
-    protected static void drawTooltip(string[] lines) {
+    protected static void drawTooltip(string[] lines, DynamicSpriteFont? nameFont = null) {
         if (lines == null || lines.Length == 0) return;
 
         var mouseUI = GUI.s2u(Game.mousePos);
@@ -181,17 +183,13 @@ public class Menu {
         var pos = mouseUI + paddingUI;
         const float borderSize = 1f; // UI space border
 
-        // measure all lines in UI coords (strip &-codes for measurement)
+        // measure all lines in UI coords
         float maxWidth = 0;
         float totalHeight = 0;
-        var lineHeightUI = (Game.gui.guiFontThin.FontSize + 2) / GUI.TEXTSCALE;
+        var lineHeightUI = (Game.gui.guiFont.FontSize + 2) * GUI.TEXTSCALE / GUI.guiScale;
 
-        foreach (var line in lines) {
-            var stripped = TextColours.strip(line);
-            var sizeUI = Game.gui.measureStringUIThin(stripped);
-            if (sizeUI.X > maxWidth) {
-                maxWidth = sizeUI.X;
-            }
+        for (int i = 0; i < lines.Length; i++) {
+            maxWidth = Math.Max(maxWidth, Game.gui.measureColouredStringUI(lines[i], i == 0 ? nameFont : null));
 
             totalHeight += lineHeightUI;
         }
@@ -232,8 +230,8 @@ public class Menu {
 
         // draw each line with color and style support (in UI coords)
         var currentY = textPos.Y;
-        foreach (var line in lines) {
-            Game.gui.drawColouredStringUIThin(line, new Vector2(textPos.X, currentY));
+        for (int i = 0; i < lines.Length; i++) {
+            Game.gui.drawColouredStringUI(lines[i], new Vector2(textPos.X, currentY), font: i == 0 ? nameFont : null);
             currentY += lineHeightUI;
         }
     }

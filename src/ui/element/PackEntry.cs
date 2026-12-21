@@ -70,7 +70,7 @@ public class PackEntry : GUIElement {
                 subtitle += "v" + pack.version;
             }
             var subtitleY = bounds.Y + 13 * GUI.guiScale;
-            Game.gui.drawStringThin(subtitle, new Vector2(textX, subtitleY));
+            Game.gui.drawString(subtitle, new Vector2(textX, subtitleY));
         }
     }
 }

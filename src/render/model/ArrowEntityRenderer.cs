@@ -49,8 +49,7 @@ public class ArrowEntityRenderer : EntityRenderer<ArrowEntity> {
         var v1 = UVPair.texCoordsi(texUV + 1).Y;
 
         // get lighting
-        var pos = arrow.position.toBlockPos();
-        var l = arrow.world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = arrow.getRenderLight();
         var lightVal = WorldRenderer.getLightColour((byte)(l & 15), (byte)(l >> 4));
 
         const float length = 1f;

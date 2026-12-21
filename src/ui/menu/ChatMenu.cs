@@ -187,6 +187,11 @@ public class ChatMenu : Menu {
         }
     }
 
+    /** commands don't have formatting */
+    private static List<TextColours.ColourSegment> preview(string s) {
+        return s.StartsWith('/') ? [new TextColours.ColourSegment(s, Color.White)] : TextColours.parse(s, raw: true);
+    }
+
     public void closeChat() {
         message = "";
         cursorPos = 0;
@@ -197,7 +202,6 @@ public class ChatMenu : Menu {
     public override void draw() {
         base.draw();
         var gui = Game.gui;
-        var cursor = Game.permanentStopwatch.ElapsedMilliseconds % 1000 < 500 ? "|" : " ";
 
         // clamp cursor to valid range
         cursorPos = Math.Clamp(cursorPos, 0, message.Length);
@@ -205,12 +209,12 @@ public class ChatMenu : Menu {
         // calculate available width for text (subtract margins + prompt)
         const float leftMargin = 6;
         const float rightMargin = 6;
-        var promptWidth = gui.measureStringUIThin("> ").X;
+        var promptWidth = gui.measureStringUI("> ").X;
         var availableWidth = gui.uiWidth - leftMargin - rightMargin - promptWidth;
 
         // calculate text up to cursor for scroll offset
         var textBeforeCursor = message[..cursorPos];
-        var cursorXOffset = gui.measureStringUIThin(textBeforeCursor).X;
+        var cursorXOffset = gui.measureSegmentsUI(preview(textBeforeCursor));
 
         // calculate scroll offset to keep cursor visible
         float scrollOffset = 0;
@@ -218,36 +222,34 @@ public class ChatMenu : Menu {
             scrollOffset = cursorXOffset - availableWidth + 4;
         }
 
-        // build display string with cursor
-        string msgWithCursor;
-        if (cursorPos >= message.Length) {
-            msgWithCursor = message + cursor;
-        }
-        else {
-            msgWithCursor = message.Insert(cursorPos, cursor);
-        }
-
         // draw background
         gui.drawUI(gui.colourTexture, RectangleF.FromLTRB(4, gui.uiHeight - 16, gui.uiWidth - 4, gui.uiHeight - 4),
             color: new Color(0, 0, 0, 128));
 
         // draw prompt
-        gui.drawStringUIThin("> ", new Vector2(leftMargin, gui.uiHeight - 14));
+        gui.drawStringUI("> ", new Vector2(leftMargin, gui.uiHeight - 14));
 
         // draw text with clipping
         var textX = leftMargin + promptWidth - scrollOffset;
         var textY = gui.uiHeight - 14;
 
         // use scissor test to clip overflowing text
-        var scissorX = (int)(leftMargin + promptWidth);
+        // (1px extra so the cursor fits before the first letter)
+        var scissorX = (int)(leftMargin + promptWidth) - 1;
         var scissorY = (int)(gui.uiHeight - 16);
-        var scissorW = (int)(gui.uiWidth - leftMargin - rightMargin - promptWidth);
+        var scissorW = (int)(gui.uiWidth - leftMargin - rightMargin - promptWidth) + 1;
         var scissorH = 12;
         Game.graphics.mainBatch.End();
         Game.graphics.mainBatch.Begin();
 
         Game.graphics.scissorUI(scissorX, scissorY, scissorW, scissorH);
-        gui.drawStringUIThin(msgWithCursor, new Vector2(textX, textY));
+        gui.drawSegmentsUI(preview(message), new Vector2(textX, textY));
+
+        // the cursor goes into the gap between the letters, so the text doesn't move around
+        if (Game.permanentStopwatch.ElapsedMilliseconds % 1000 < 500) {
+            gui.drawUI(gui.colourTexture, new RectangleF(textX + cursorXOffset - 1, textY, 1, 8), color: Color.White);
+        }
+
         // break batch!
         Game.graphics.mainBatch.End();
         Game.graphics.mainBatch.Begin();

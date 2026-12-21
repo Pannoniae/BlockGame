@@ -72,6 +72,7 @@ public class Recipe {
     public static Recipe CINNABAR_CANDY;
     public static Recipe DIAMOND_CANDY;
     public static Recipe LIGHTER;
+    public static Recipe TNT;
     public static Recipe BUCKET;
     public static Recipe LADDER;
     public static Recipe MESH;
@@ -489,6 +490,11 @@ public class Recipe {
         LIGHTER = register(new ItemStack(Item.LIGHTER, 1));
         LIGHTER.shape(000_010_202, 3);
         LIGHTER.ingredients(Item.FLINT, Block.STONE.item);
+
+        // TODO fucked recipe add gunpowder or some crap later
+        TNT = register(new ItemStack(Block.TNT.item, 1));
+        TNT.shape(121_212_121, 3);
+        TNT.ingredients(Item.COAL, Block.SAND.item);
 
         LANTERN = register(new ItemStack(Block.LANTERN.item, 1));
         LANTERN.shape(141_222_131, 3);

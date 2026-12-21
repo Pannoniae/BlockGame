@@ -43,6 +43,7 @@ public class PacketRegistry {
         register<SpawnPlayerPacket>(0x21);
         register<DespawnEntityPacket>(0x22);
         register<EntityImpulsePacket>(0x24);
+        register<ExplosionPacket>(0x25);
         register<EntityPositionRotationPacket>(0x26);
         register<EntityStatePacket>(0x27);
         register<PlayerHealthPacket>(0x28);

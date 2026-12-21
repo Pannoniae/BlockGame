@@ -31,6 +31,7 @@ public class Entities {
     public static int ARROW;
     public static int SNOWBALL;
     public static int GRENADE;
+    public static int TNT;
 
     public static int COW;
     public static int PIG;
@@ -66,6 +67,7 @@ public class Entities {
         DODO = register("dodo", w => new Dodo(w));
         BIGEYE = register("BigEye", w => new BigEye(w));
         BOA = register("boa", w => new Boa(w));
+        TNT = register("tnt", w => new TNTEntity(w));
 
         if (!Net.mode.isDed()) {
             EntityRenderers.reloadAll();

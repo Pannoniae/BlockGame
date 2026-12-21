@@ -261,7 +261,8 @@ public class ClientPlayer : Player {
             breakStates.Remove(pos);
 
             // multiplayer: send finish packet
-            if (connected && sentStartBreak) {
+            // instabreak blocks get here in the first tick, before we've sent a start. the server doesn't need one
+            if (connected) {
                 ClientConnection.instance.send(
                     new FinishBlockBreakPacket { position = pos },
                     DeliveryMethod.ReliableOrdered

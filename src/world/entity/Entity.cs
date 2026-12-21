@@ -239,6 +239,29 @@ public partial class Entity(World world, string type) : Persistent {
         );
     }
 
+    /**
+     * Light to render the entity with, packed. If it's clipping into a block (extrapolation overshoots, arrows stick into walls),
+     * the light there is 0, so take the brightest neighbour instead of turning black.
+     */
+    public byte getRenderLight() {
+        var pos = calcAABB(position).centre.toBlockPos();
+        var l = world.getLightC(pos.X, pos.Y, pos.Z);
+        if (!Block.fullBlock[world.getBlock(pos)]) {
+            return l;
+        }
+
+        var sky = l & 15;
+        var block = l >> 4;
+        foreach (var dir in Direction.directions) {
+            var n = pos + dir;
+            var nl = world.getLightC(n.X, n.Y, n.Z);
+            sky = int.Max(sky, nl & 15);
+            block = int.Max(block, nl >> 4);
+        }
+
+        return (byte)(sky | block << 4);
+    }
+
     public virtual void teleport(Vector3D pos) {
         position = pos;
         prevPosition = pos;

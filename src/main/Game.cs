@@ -809,7 +809,7 @@ public partial class Game {
         textures = new Textures(GL);
 
         // initialize the GUI
-        fontLoader = new FontLoader("fonts/BmPlus_IBM_VGA_9x16.otb", "fonts/BmPlus_IBM_VGA_9x16.otb");
+        fontLoader = new FontLoader();
         gui = new GUI();
         gui.loadFont(16);
 

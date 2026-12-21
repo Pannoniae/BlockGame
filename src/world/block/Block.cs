@@ -392,6 +392,21 @@ public partial class Block {
     }
 
     /**
+     * Called right before an explosion removes the block. vel is how fast it should get thrown out.
+     */
+    public virtual void onExplode(World world, int x, int y, int z, byte metadata, bool drop, Vector3D vel) {
+        if (!drop) {
+            return;
+        }
+
+        drops.Clear();
+        getDrop(drops, world, x, y, z, metadata, true);
+        foreach (var d in drops) {
+            world.spawnBlockDrop(x, y, z, d.getItem(), d.quantity, d.metadata, vel);
+        }
+    }
+
+    /**
      * Called when right-clicking on the block.
      * Returns true if the interaction was handled (prevents block placement).
      */

@@ -191,31 +191,11 @@ namespace FontStashSharp
 		internal override void PreDraw(TextSource source, FontSystemEffect effect, int effectAmount,
 			out int ascent, out int lineHeight)
 		{
-			// Determine ascent and lineHeight from first character
-			ascent = 0;
-			lineHeight = 0;
-			while (true)
-			{
-				int codepoint;
-				if (!source.GetNextCodepoint(out codepoint))
-				{
-					break;
-				}
-
-				var glyph = GetGlyphByCodepoint(null, codepoint, effect, effectAmount);
-				if (glyph == null)
-				{
-					continue;
-				}
-
-				FontMetrics metrics;
-				GetMetrics(glyph.FontSourceIndex, out metrics);
-				ascent = metrics.Ascent;
-				lineHeight = metrics.LineHeight;
-				break;
-			}
-
-			source.Reset();
+			// always the main font, NOT whichever one has the first character. a fallback letter shouldn't move the whole line
+			FontMetrics metrics;
+			GetMetrics(0, out metrics);
+			ascent = metrics.Ascent;
+			lineHeight = metrics.LineHeight;
 		}
 
 		internal override float GetKerning(FontGlyph glyph, FontGlyph prevGlyph)

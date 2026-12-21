@@ -31,6 +31,11 @@ public class ItemEntity : Entity {
 
     /** funny sine wave */
     public float hover;
+
+    /** flying from an explosion: no air drag, bounces. until it settles down */
+    public bool fling;
+
+    private const double BOUNCE = 0.4;
     
 
     // ============ LIFECYCLE HOOKS ============
@@ -59,7 +64,7 @@ public class ItemEntity : Entity {
 
         // apply gravity
         if (!onGround) {
-            velocity.Y -= 10 * dt;
+            velocity.Y -= (fling ? 20 : 10) * dt;
         }
 
         // terminal velocity
@@ -83,7 +88,12 @@ public class ItemEntity : Entity {
         clamp(dt);
 
         // collision + movement
+        var v = velocity;
         collide(dt);
+
+        if (fling) {
+            bounce(v);
+        }
 
         // if stuck in a block, try to get unstuck
         if (isStuckInBlock()) {
@@ -91,8 +101,47 @@ public class ItemEntity : Entity {
         }
 
         // friction
-        applyFriction();
+        if (!fling) {
+            applyFriction();
+        }
+
         clamp(dt);
+    }
+
+    public void yeet(Vector3D vel) {
+        velocity += vel;
+        fling = true;
+        onGround = false;
+    }
+
+    /** v = velocity before the collision ate it */
+    private void bounce(Vector3D v) {
+        if (inLiquid) {
+            fling = false;
+            return;
+        }
+
+        if (collx) {
+            velocity.X = -v.X * BOUNCE;
+        }
+
+        if (collz) {
+            velocity.Z = -v.Z * BOUNCE;
+        }
+
+        if (!onGround || v.Y > 0) {
+            return;
+        }
+
+        if (v.Y > -3) {
+            fling = false;
+            return;
+        }
+
+        velocity.Y = -v.Y * BOUNCE;
+        velocity.X *= 0.6;
+        velocity.Z *= 0.6;
+        onGround = false;
     }
 
     /** If stuck in a block, apply velocity towards nearest escape */

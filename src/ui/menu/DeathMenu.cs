@@ -47,7 +47,7 @@ public class DeathMenu : Menu {
 
         const string deathText = "YOU DED! skill issue?";
         gui.drawStringCentred(deathText, new Vector2(Game.centreX, Game.centreY - 64 * GUI.guiScale),
-            Color.Red);
+            Color.Red, gui.guiFontScribe);
     }
 
     public override void postDraw() {

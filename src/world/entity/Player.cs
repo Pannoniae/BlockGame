@@ -319,8 +319,28 @@ public class Player : Mob, CommandSource {
     public const double BH_AIR_WISH = BH_GROUND * 0.25;
     public const double BH_AIR_ACCEL = BH_AIR_WISH * 60;
     public const double BH_ACCEL = 10;
+    public const double BH_STEER = BH_GROUND * 15;
 
     public double bhAng, bhCur, bhAcc;
+
+    private void steer(Vector3D wishdir, double dt) {
+        var h = double.Sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z);
+        if (h < 1e-6) {
+            return;
+        }
+
+        var dot = (velocity.X * wishdir.X + velocity.Z * wishdir.Z) / h;
+        if (dot <= 0) {
+            return;
+        }
+
+        var k = BH_STEER * dot * dot * dt;
+        var x = velocity.X + wishdir.X * k;
+        var z = velocity.Z + wishdir.Z * k;
+        var s = h / double.Sqrt(x * x + z * z);
+        velocity.X = x * s;
+        velocity.Z = z * s;
+    }
 
     private void quakeAccel(Vector3D wishdir, double wishspeed, double accel, double dt) {
         var cur = velocity.X * wishdir.X + velocity.Z * wishdir.Z;
@@ -473,6 +493,10 @@ public class Player : Mob, CommandSource {
                 
                 if (bb != null && !inLiquid && (!onGround || jumpHeld) && moveSpeed > 0) {
                     var wishdir = moveVector / moveSpeed;
+                    if (strafeVector.Z != 0) {
+                        steer(wishdir, dt);
+                    }
+
                     if (onGround) {
                         quakeAccel(wishdir, BH_GROUND, BH_ACCEL * BH_GROUND, dt);
                     }

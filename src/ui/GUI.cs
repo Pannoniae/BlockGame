@@ -45,8 +45,9 @@ public class GUI {
     public readonly Shader guiBlockShader;
 
     public DynamicSpriteFont guiFont = null!;
-    public DynamicSpriteFont guiFontThin = null!;
-    public DynamicSpriteFont guiFontThinl = null!;
+    public DynamicSpriteFont guiFontScribe = null!;
+    public DynamicSpriteFont guiFontVoynich = null!;
+    public DynamicSpriteFont guiFontLinear = null!;
 
     public Rectangle scrollbarRect = new(199, 0, 6, 20);
 
@@ -111,8 +112,9 @@ public class GUI {
 
     public void loadFont(int size) {
         guiFont = Game.fontLoader.fontSystem.GetFont(size);
-        guiFontThin = Game.fontLoader.fontSystemThin.GetFont(size);
-        guiFontThinl = Game.fontLoader.fontSystemThinl.GetFont(size);
+        guiFontScribe = Game.fontLoader.fontSystemScribe.GetFont(size);
+        guiFontVoynich = Game.fontLoader.fontSystemVoynich.GetFont(size);
+        guiFontLinear = Game.fontLoader.fontSystemLinear.GetFont(size);
     }
 
 
@@ -251,7 +253,7 @@ public class GUI {
                 // draw amount text
                 if (stack.quantity > 1) {
                     var s = stack.quantity.ToString();
-                    Game.gui.drawStringUIThin(s,
+                    Game.gui.drawStringUI(s,
                         new Vector2(
                             pos.X + itemPos.X + ItemSlot.ITEMSIZE - ItemSlot.PADDING -
                             s.Length * 6f / guiScale,
@@ -312,7 +314,7 @@ public class GUI {
                 // draw quantity if > 1
                 if (cursorItem.quantity > 1) {
                     var s = cursorItem.quantity.ToString();
-                    Game.gui.drawStringUIThin(s,
+                    Game.gui.drawStringUI(s,
                         new Vector2(drawX + ItemSlot.ITEMSIZE - ItemSlot.PADDING - s.Length * 6f / guiScale,
                             drawY + ItemSlot.ITEMSIZE - 13f / guiScale - ItemSlot.PADDING));
                 }
@@ -584,16 +586,12 @@ public class GUI {
 
     // maybe some day we will have common logic for these functions if the number of permutations grow in size. BUT NOT TODAY
 
-    public void drawString(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        DrawString(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+    public void drawString(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        DrawString(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
     }
 
     public void drawStringSmall(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        DrawStringThin(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE / 2f), default);
-    }
-
-    public void drawStringThin(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        DrawStringThin(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+        DrawString(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE / 2f), default);
     }
 
     public void drawRString(RichTextLayout layout, Vector2 position, TextHorizontalAlignment alignment,
@@ -606,27 +604,18 @@ public class GUI {
         DrawRString(layout, position * guiScale, color == default ? Color.White : color, new Vector2(TEXTSCALE), alignment);
     }
 
-    public void drawStringUI(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
+    public void drawStringUI(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
         DrawString(text, position * guiScale, color == default ? Color.White : color, new Vector2(TEXTSCALE),
-            default);
+            default, font);
     }
 
     public void drawStringUI(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale) {
         DrawString(text, position * guiScale, colour == default ? Color.White : colour, TEXTSCALE * scale, default);
     }
 
-    public void drawStringUIThin(ReadOnlySpan<char> text, Vector2 position, Color colour = default) {
-        DrawStringThin(text, position * guiScale, colour == default ? Color.White : colour, new Vector2(TEXTSCALE),
-            default);
-    }
-
-    public void drawStringUIThin(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale) {
-        DrawStringThin(text, position * guiScale, colour == default ? Color.White : colour, TEXTSCALE * scale, default);
-    }
-
-    public void drawStringUIThin(ReadOnlySpan<char> text, Vector2 position, Color colour, TextStyle textStyle) {
-        DrawStringThin(text, position * guiScale, colour == default ? Color.White : colour, new Vector2(TEXTSCALE),
-            default, textStyle);
+    public void drawStringUI(ReadOnlySpan<char> text, Vector2 position, Color colour, TextStyle textStyle) {
+        DrawString(text, position * guiScale, colour == default ? Color.White : colour, new Vector2(TEXTSCALE),
+            default, textStyle: textStyle);
     }
 
     /**
@@ -634,20 +623,35 @@ public class GUI {
      * &amp;a = green, &amp;c = red, &amp;I = italic, &amp;B = bold, etc.
      * alpha is multiplied with each segment's colour.
      */
-    public void drawColouredStringUIThin(string text, Vector2 position, float alpha = 1f) {
-        var segments = TextColours.parse(text);
-        var xOffset = 0f;
+    public void drawColouredStringUI(string text, Vector2 position, float alpha = 1f, DynamicSpriteFont? font = null) {
+        drawSegmentsUI(TextColours.parse(text), position, alpha, font: font);
+    }
 
+    public void drawSegmentsUI(List<TextColours.ColourSegment> segments, Vector2 pos, float alpha = 1f, float scale = 1f,
+        DynamicSpriteFont? font = null) {
         foreach (var segment in segments) {
             var color = segment.color;
-            color.A = (byte)(alpha * 255);
+            // codes are only there when you're typing
+            color.A = (byte)(alpha * (segment.code ? 0.4f : 1f) * 255);
 
-            drawStringUIThin(segment.text, new Vector2(position.X + xOffset, position.Y), color, segment.style);
-
-            // measure width in GUI coordinates
-            var measurement = measureStringUIThin(segment.text);
-            xOffset += measurement.X;
+            var f = segment.voynich ? guiFontVoynich : font;
+            DrawString(segment.text, pos * guiScale, color, TEXTSCALEV * scale, default, f, segment.style);
+            pos.X += measureStringUI(segment.text, f).X * scale;
         }
+    }
+
+    /** don't strip the codes and measure that, voynich has different widths! */
+    public float measureColouredStringUI(string text, DynamicSpriteFont? font = null) {
+        return measureSegmentsUI(TextColours.parse(text), font: font);
+    }
+
+    public float measureSegmentsUI(List<TextColours.ColourSegment> segments, float scale = 1f, DynamicSpriteFont? font = null) {
+        var w = 0f;
+        foreach (var segment in segments) {
+            w += measureStringUI(segment.text, segment.voynich ? guiFontVoynich : font).X * scale;
+        }
+
+        return w;
     }
 
 
@@ -664,7 +668,7 @@ public class GUI {
         flip.M22 = -1;
         var rot = Matrix4x4.CreateFromYawPitchRoll(rotation.Y, rotation.X, rotation.Z);
         var mat = flip * rot * Matrix4x4.CreateScale(1 / 256f * scale) * Matrix4x4.CreateTranslation(position);
-        guiFontThin.DrawText(Game.fontLoader.renderer3D, text, new Vector2(0, 0),
+        guiFont.DrawText(Game.fontLoader.renderer3D, text, new Vector2(0, 0),
             colour == default ? FSColor.White : colour.toFS(), ref mat);
     }
 
@@ -713,49 +717,58 @@ public class GUI {
         drawString3D(text, pos.toVec3() + offsetVec, rotation, scale, colour);
     }
 
-    public void drawStringCentred(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        var offsetX = guiFont.MeasureString(text, TEXTSCALEV).X / 2;
-        var offsetY = guiFont.MeasureString(text, TEXTSCALEV).Y / 2;
+    public void drawStringCentred(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        var offsetX = (font ?? guiFont).MeasureString(text, TEXTSCALEV).X / 2;
+        var offsetY = (font ?? guiFont).MeasureString(text, TEXTSCALEV).Y / 2;
         DrawString(text, new Vector2(position.X - offsetX, position.Y - offsetY),
-            color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+            color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
     }
 
-    public void drawStringCentredUI(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        var offsetX = guiFont.MeasureString(text, TEXTSCALEV).X / 2;
-        var offsetY = guiFont.MeasureString(text, TEXTSCALEV).Y / 2;
+    public void drawStringCentredUI(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        var offsetX = (font ?? guiFont).MeasureString(text, TEXTSCALEV).X / 2;
+        var offsetY = (font ?? guiFont).MeasureString(text, TEXTSCALEV).Y / 2;
         DrawString(text, new Vector2(position.X * guiScale - offsetX, position.Y * guiScale - offsetY),
-            color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+            color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
+    }
+
+    /** quarter brightness, so coloured text doesn't get a grey smudge under it */
+    private static Color shadow(Color c) {
+        if (c == default) {
+            c = Color.White;
+        }
+
+        return new Color((byte)(c.R >> 2), (byte)(c.G >> 2), (byte)(c.B >> 2), c.A);
     }
 
     // some day we'll have a better API, but not this day
-    public void drawStringShadowed(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        DrawString(text, position + new Vector2(1, 1), Color.DimGray, new Vector2(TEXTSCALE), default);
-        DrawString(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+    public void drawStringShadowed(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        DrawString(text, position + TEXTSCALEV, shadow(color), new Vector2(TEXTSCALE), default, font);
+        DrawString(text, position, color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
     }
 
-    public void drawStringShadowedUI(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        DrawString(text, position * guiScale + new Vector2(1, 1), Color.DimGray, new Vector2(TEXTSCALE), default);
+    public void drawStringShadowedUI(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        DrawString(text, position * guiScale + TEXTSCALEV, shadow(color), new Vector2(TEXTSCALE), default, font);
         DrawString(text, position * guiScale, color == default ? Color.White : color, new Vector2(TEXTSCALE),
-            default);
+            default, font);
     }
 
-    public void drawStringCentredShadowed(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        var offsetX = guiFont.MeasureString(text, TEXTSCALEV).X / 2;
-        var offsetY = guiFont.MeasureString(text, TEXTSCALEV).Y / 2;
-        DrawString(text, new Vector2(position.X - offsetX, position.Y - offsetY) + new Vector2(1, 1), Color.DimGray,
-            new Vector2(TEXTSCALE), default);
+    public void drawStringCentredShadowed(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        var offsetX = (font ?? guiFont).MeasureString(text, TEXTSCALEV).X / 2;
+        var offsetY = (font ?? guiFont).MeasureString(text, TEXTSCALEV).Y / 2;
+        DrawString(text, new Vector2(position.X - offsetX, position.Y - offsetY) + TEXTSCALEV, shadow(color),
+            new Vector2(TEXTSCALE), default, font);
         DrawString(text, new Vector2(position.X - offsetX, position.Y - offsetY),
-            color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+            color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
     }
 
-    public void drawStringCentredShadowedUI(ReadOnlySpan<char> text, Vector2 position, Color color = default) {
-        var offsetX = guiFont.MeasureString(text, TEXTSCALEV).X / 2;
-        var offsetY = guiFont.MeasureString(text, TEXTSCALEV).Y / 2;
+    public void drawStringCentredShadowedUI(ReadOnlySpan<char> text, Vector2 position, Color color = default, DynamicSpriteFont? font = null) {
+        var offsetX = (font ?? guiFont).MeasureString(text, TEXTSCALEV).X / 2;
+        var offsetY = (font ?? guiFont).MeasureString(text, TEXTSCALEV).Y / 2;
         DrawString(text,
-            new Vector2(position.X * guiScale - offsetX, position.Y * guiScale - offsetY) + new Vector2(1, 1),
-            Color.DimGray, new Vector2(TEXTSCALE), default);
+            new Vector2(position.X * guiScale - offsetX, position.Y * guiScale - offsetY) + TEXTSCALEV,
+            shadow(color), new Vector2(TEXTSCALE), default, font);
         DrawString(text, new Vector2(position.X * guiScale - offsetX, position.Y * guiScale - offsetY),
-            color == default ? Color.White : color, new Vector2(TEXTSCALE), default);
+            color == default ? Color.White : color, new Vector2(TEXTSCALE), default, font);
     }
 
     protected void DrawString(ReadOnlySpan<char> text, Vector2 position, Color colour) {
@@ -763,8 +776,9 @@ public class GUI {
     }
 
     protected void DrawString(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale,
-        Vector2 offset) {
-        guiFont.DrawText(Game.fontLoader.renderer, text, position, colour.toFS(), 0, offset, scale);
+        Vector2 offset, DynamicSpriteFont? font = null, TextStyle textStyle = TextStyle.None) {
+        (font ?? guiFont).DrawText(Game.fontLoader.renderer, text, position, colour.toFS(), 0, offset, scale,
+            textStyle: textStyle);
     }
 
     protected void DrawString(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale, float rotation,
@@ -772,95 +786,37 @@ public class GUI {
         guiFont.DrawText(Game.fontLoader.renderer, text, position, colour.toFS(), rotation, offset, scale);
     }
 
-    protected void DrawStringThin(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale,
-        Vector2 offset) {
-        var aspectScale = new Vector2(scale.X * Game.fontLoader.thinFontAspectRatio, scale.Y);
-        guiFontThin.DrawText(Game.fontLoader.renderer, text, position, colour.toFS(), 0, offset, aspectScale);
-    }
-
-    protected void DrawStringThin(ReadOnlySpan<char> text, Vector2 position, Color colour, Vector2 scale,
-        Vector2 offset, TextStyle textStyle) {
-        var aspectScale = new Vector2(scale.X * Game.fontLoader.thinFontAspectRatio, scale.Y);
-        guiFontThin.DrawText(Game.fontLoader.renderer, text, position, colour.toFS(), 0, offset, aspectScale,
-            textStyle: textStyle);
-    }
-
     protected void DrawRString(RichTextLayout layout, Vector2 position, Color colour, Vector2 scale,
         TextHorizontalAlignment alignment) {
-        if (layout.Font == guiFontThin) {
-            // If the layout uses the thin font, we need to adjust the scale for the aspect ratio
-            scale = new Vector2(scale.X * Game.fontLoader.thinFontAspectRatio, scale.Y);
-        }
-
         layout.Draw(Game.fontLoader.renderer, position, colour.toFS(), 0, new Vector2(0), scale, 0f, alignment);
     }
 
     // selector versions
 
-    public void drawStringShadowed(string text, Vector2 position, bool thin) {
-        if (thin) {
-            DrawStringThin(text, position + new Vector2(1, 1), Color.DimGray, new Vector2(TEXTSCALE), default);
-            DrawStringThin(text, position, Color.White, new Vector2(TEXTSCALE), default);
-        }
-        else {
-            DrawString(text, position + new Vector2(1, 1), Color.DimGray, new Vector2(TEXTSCALE), default);
-            DrawString(text, position, Color.White, new Vector2(TEXTSCALE), default);
-        }
+    public void drawStringShadowed(string text, Vector2 position, DynamicSpriteFont? font, float scale = 1f) {
+        DrawString(text, position + TEXTSCALEV * scale, shadow(Color.White), TEXTSCALEV * scale, default, font);
+        DrawString(text, position, Color.White, TEXTSCALEV * scale, default, font);
     }
 
-    public void drawString(string text, Vector2 position, bool thin) {
-        if (thin) {
-            DrawStringThin(text, position, Color.White, new Vector2(TEXTSCALE), default);
-        }
-        else {
-            DrawString(text, position, Color.White, new Vector2(TEXTSCALE), default);
-        }
+    public void drawString(string text, Vector2 position, DynamicSpriteFont? font, float scale = 1f) {
+        DrawString(text, position, Color.White, TEXTSCALEV * scale, default, font);
     }
 
-    public Vector2 measureString(ReadOnlySpan<char> text) {
-        return guiFont.MeasureString(text, TEXTSCALEV);
+    public Vector2 measureString(ReadOnlySpan<char> text, DynamicSpriteFont? font = null) {
+        return (font ?? guiFont).MeasureString(text, TEXTSCALEV);
     }
 
-    public Vector2 measureStringThin(ReadOnlySpan<char> text) {
-        var measurement = guiFontThin.MeasureString(text, TEXTSCALEV);
-        return new Vector2(measurement.X * Game.fontLoader.thinFontAspectRatio, measurement.Y);
+    public Vector2 measureStringSmall(ReadOnlySpan<char> text, DynamicSpriteFont? font = null) {
+        return (font ?? guiFont).MeasureString(text, TEXTSCALEV / 2f);
     }
 
-    public Vector2 measureString(ReadOnlySpan<char> text, bool thin) {
-        if (thin) {
-            var measurement = guiFontThin.MeasureString(text, TEXTSCALEV);
-            return new Vector2(measurement.X * Game.fontLoader.thinFontAspectRatio, measurement.Y);
-        }
-
-        return guiFont.MeasureString(text, TEXTSCALEV);
-    }
-
-    public Vector2 measureStringSmall(ReadOnlySpan<char> text) {
-        var measurement = guiFontThin.MeasureString(text, TEXTSCALEV / 2f);
-        return new Vector2(measurement.X * Game.fontLoader.thinFontAspectRatio, measurement.Y);
-    }
-
-    public Vector2 measureStringUI(ReadOnlySpan<char> text) {
+    public Vector2 measureStringUI(ReadOnlySpan<char> text, DynamicSpriteFont? font = null) {
         //
-        return guiFont.MeasureString(text, new Vector2((float)TEXTSCALE / guiScale));
+        return (font ?? guiFont).MeasureString(text, new Vector2((float)TEXTSCALE / guiScale));
     }
 
-    public Vector2 measureStringUIThin(ReadOnlySpan<char> text) {
-        var measurement = guiFontThin.MeasureString(text, new Vector2((float)TEXTSCALE / guiScale));
-        return new Vector2(measurement.X * Game.fontLoader.thinFontAspectRatio, measurement.Y);
-    }
-
-    public Vector2 measureStringUICentred(ReadOnlySpan<char> text) {
-        return guiFont.MeasureString(text) / 2f;
-    }
-
-    public Vector2 measureStringUI(ReadOnlySpan<char> text, bool thin) {
-        if (thin) {
-            var measurement = guiFontThin.MeasureString(text, new Vector2((float)TEXTSCALE / guiScale));
-            return new Vector2(measurement.X * Game.fontLoader.thinFontAspectRatio, measurement.Y);
-        }
-
-        return guiFont.MeasureString(text, new Vector2((float)TEXTSCALE / guiScale));
+    public Vector2 measureStringUICentred(ReadOnlySpan<char> text, DynamicSpriteFont? font = null) {
+        return (font ?? guiFont).MeasureString(text) / 2f;
     }
 
     public void drawWireframe(Rectangle bounds, Color col) {
@@ -1085,7 +1041,7 @@ public class GUI {
     private static void drawQuantityText(ItemStack stack, float x, float y) {
         if (stack.quantity > 1) {
             var s = stack.quantity.ToString();
-            Game.gui.drawStringUIThin(s,
+            Game.gui.drawStringUI(s,
                 new Vector2(x + ItemSlot.ITEMSIZE - ItemSlot.PADDING - s.Length * 6f / guiScale,
                     y + ItemSlot.ITEMSIZE - 13f / guiScale - ItemSlot.PADDING));
         }

@@ -2,6 +2,7 @@
 using BlockGame.main;
 using BlockGame.net;
 using BlockGame.net.packet;
+using BlockGame.util;
 using BlockGame.world.block;
 using BlockGame.world.block.entity;
 using Molten;
@@ -25,6 +26,9 @@ public class SignMenu : Menu {
     private const int SIGN_WIDTH = SignBlockEntity.SIGN_WIDTH_WORLD * WORLD_TO_GUI;
     private const int SIGN_HEIGHT = SIGN_HEIGHT_WORLD * WORLD_TO_GUI;
     private const int MAX_LINE_WIDTH_PX = SignBlockEntity.MAX_TEXT_WIDTH_WORLD * WORLD_TO_GUI;
+
+    private const int MAX_LINE_LENGTH = 100;
+    private const float TEXT_SCALE = 2f;
 
     public override bool isModal() => true;
 
@@ -108,8 +112,7 @@ public class SignMenu : Menu {
         // draw text on sign at 2x scale
         // font is 16px tall, we want TEXT_HEIGHT_WORLD (2 world pixels) = 2/16 = 1/8 scale
         // in GUI: 2 world pixels * 8 = 16 GUI pixels tall (at 2x scale)
-        var font = Game.fontLoader.fontSystemThin.GetFont(16);
-        const float TEXT_SCALE = 2f;
+        var font = Game.gui.guiFontScribe;
 
         for (int i = 0; i < 4; i++) {
             var line = signEntity.lines[i];
@@ -117,16 +120,15 @@ public class SignMenu : Menu {
                 continue;
             }
 
-            // measure at rendered scale (TEXTSCALE * 2) and convert to UI coords
-            var textsizepx = font.MeasureString(line, GUI.TEXTSCALEV * TEXT_SCALE);
-            textsizepx.X *= Game.fontLoader.thinFontAspectRatio;
-            var textSize = textsizepx / GUI.guiScale; // convert screen pixels to UI coords
+            // you only see the codes on the line you're editing
+            var segments = TextColours.parse(line, Color.Black, raw: i == currentLine);
+            var width = Game.gui.measureSegmentsUI(segments, TEXT_SCALE, font);
 
-            var lineX = signX + SIGN_WIDTH / 2 - textSize.X / 2; // centre horizontally
+            var lineX = signX + SIGN_WIDTH / 2 - width / 2; // centre horizontally
             var lineY = signY + (SignBlockEntity.TEXT_PADDING_TOP_WORLD * WORLD_TO_GUI) + i * (SignBlockEntity.LINE_SPACING_WORLD * WORLD_TO_GUI);
 
             // draw at 2x scale!!
-            Game.gui.drawStringUIThin(line, new Vector2(lineX, lineY), Color.Black, new Vector2(TEXT_SCALE, TEXT_SCALE));
+            Game.gui.drawSegmentsUI(segments, new Vector2(lineX, lineY), scale: TEXT_SCALE, font: font);
         }
 
         // draw cursor on current line
@@ -135,19 +137,14 @@ public class SignMenu : Menu {
             var line = signEntity.lines[currentLine];
             var before = line[..Math.Min(cursorPos, line.Length)];
 
-            // measure at rendered scale and convert to UI coords (must match text rendering scale)
-            var beforepx = font.MeasureString(before, GUI.TEXTSCALEV * TEXT_SCALE);
-            beforepx.X *= Game.fontLoader.thinFontAspectRatio;
-            var beforepxui = beforepx / GUI.guiScale;
+            // must match the text above
+            var beforeWidth = Game.gui.measureSegmentsUI(TextColours.parse(before, Color.Black, raw: true), TEXT_SCALE, font);
+            var width = Game.gui.measureSegmentsUI(TextColours.parse(line, Color.Black, raw: true), TEXT_SCALE, font);
 
-            var textpx = font.MeasureString(line.Length > 0 ? line : " ", GUI.TEXTSCALEV * TEXT_SCALE);
-            textpx.X *= Game.fontLoader.thinFontAspectRatio;
-            var textpxui = textpx / GUI.guiScale;
-
-            var lineX = signX + SIGN_WIDTH / 2 - textpxui.X / 2;
+            var lineX = signX + SIGN_WIDTH / 2 - width / 2;
             var lineY = signY + (SignBlockEntity.TEXT_PADDING_TOP_WORLD * WORLD_TO_GUI) + currentLine * (SignBlockEntity.LINE_SPACING_WORLD * WORLD_TO_GUI);
 
-            var cx = lineX + beforepxui.X;
+            var cx = lineX + beforeWidth;
             var cy = lineY;
 
             var th = 16 * GUI.TEXTSCALE * TEXT_SCALE / GUI.guiScale;
@@ -160,6 +157,17 @@ public class SignMenu : Menu {
                 Color.Black
             );
         }
+    }
+
+    /** the codes don't take up space, but don't let people type a novel out of them */
+    private static bool fits(string line) {
+        if (line.Length > MAX_LINE_LENGTH) {
+            return false;
+        }
+
+        var font = Game.gui.guiFontScribe;
+        var width = Game.gui.measureSegmentsUI(TextColours.parse(line), TEXT_SCALE, font);
+        return width <= MAX_LINE_WIDTH_PX;
     }
 
     public override void postDraw() {
@@ -254,31 +262,18 @@ public class SignMenu : Menu {
         var line = signEntity.lines[currentLine];
         var teststr = line.Insert(cursorPos, c.ToString());
 
-        const float TEXT_SCALE = 2f;
-        var font = Game.fontLoader.fontSystemThin.GetFont(16);
-        var testpx = font.MeasureString(teststr, GUI.TEXTSCALEV * TEXT_SCALE);
-        testpx.X *= Game.fontLoader.thinFontAspectRatio;
-        var testwidth = testpx.X / GUI.guiScale;
-
-        if (testwidth <= MAX_LINE_WIDTH_PX) {
+        if (fits(teststr)) {
             signEntity.lines[currentLine] = teststr;
             cursorPos++;
         }
     }
 
     private void pasteText(string text) {
-        const float TEXT_SCALE = 2f;
-        var font = Game.fontLoader.fontSystemThin.GetFont(16);
-
         foreach (var c in text) {
             var line = signEntity.lines[currentLine];
             var testString = line.Insert(cursorPos, c.ToString());
 
-            var testSizePx = font.MeasureString(testString, GUI.TEXTSCALEV * TEXT_SCALE);
-            testSizePx.X *= Game.fontLoader.thinFontAspectRatio;
-            var testWidth = testSizePx.X / GUI.guiScale;
-
-            if (testWidth <= MAX_LINE_WIDTH_PX) {
+            if (fits(testString)) {
                 signEntity.lines[currentLine] = testString;
                 cursorPos++;
             }

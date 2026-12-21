@@ -102,7 +102,7 @@ public class ServerEntry : GUIElement {
         }
 
         Game.gui.drawString(title, new Vector2(x, top));
-        Game.gui.drawStringThin(meta, metaPos);
+        Game.gui.drawString(meta, metaPos);
 
         var rw = Game.gui.measureString(right).X;
         Game.gui.drawString(right, new Vector2(bounds.Right - rw - off.X * s, top), rc);

@@ -12,7 +12,7 @@ public class FireBlock(string name) : Block(name) {
     }
 
     public override bool canPlace(World world, int x, int y, int z, Placement info) {
-        return canSurvive(world, x, y, z);
+        return world.getBlock(x, y, z) == AIR.id && canSurvive(world, x, y, z);
     }
 
     public override void randomUpdate(World world, int x, int y, int z) {
@@ -73,6 +73,11 @@ public class FireBlock(string name) : Block(name) {
         if (flammability > 0) {
             double burnChance = flammability / 100.0;
             if (world.random.NextDouble() < burnChance * 2.5) { // scaled chance lol
+                if (block == TNT.id) {
+                    TNTBlock.prime(world, x, y, z);
+                    return;
+                }
+
                 world.setBlock(x, y, z, AIR.id);
                 // TODO: drop nothing or drop with reduced chance
             }
@@ -99,18 +104,6 @@ public class FireBlock(string name) : Block(name) {
 
     /** checks if fire can survive at this position */
     public static bool canSurvive(World world, int x, int y, int z) {
-        // always in air
-        ushort block = world.getBlock(x, y, z);
-        if (block != AIR.id) {
-            return false;
-        }
-
-        // can't be in water
-        if (liquid[block]) {
-            return false;
-        }
-
-
         // fire needs either a solid block beneath or adjacent flammable
         var blockBelow = world.getBlock(x, y - 1, z);
 

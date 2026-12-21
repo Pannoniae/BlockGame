@@ -218,9 +218,9 @@ public class TexturePackMenu : Menu {
 
         if (!string.IsNullOrEmpty(subtitle)) {
             const int subtitleY = titleY + 12;
-            var subSize = Game.gui.measureStringUIThin(subtitle);
+            var subSize = Game.gui.measureStringUI(subtitle);
             int subX = panelX + (panelW - (int)subSize.X) / 2;
-            Game.gui.drawStringUIThin(subtitle, new Vector2(subX, subtitleY));
+            Game.gui.drawStringUI(subtitle, new Vector2(subX, subtitleY));
         }
 
         // description box
@@ -239,14 +239,11 @@ public class TexturePackMenu : Menu {
             int textX = contentX + 4;
             const int textY = descY + 4;
 
-            // todo idk why we have to make it wider than the inner box to make the wrapping work!! investigate :D
-            //  maybe we have the scale mixed up somewhere between ui and screen..
+            // the layout is in font pixels, not GUI ones
             var l = new RichTextLayout {
-                //Width = (descW - 8) * GUI.TEXTSCALE,
-                //Height = (descH - 8) * GUI.TEXTSCALE,
-                Width = (PREVIEW_WIDTH) * GUI.TEXTSCALE,
-                Height = (PREVIEW_WIDTH) * GUI.TEXTSCALE,
-                Font = Game.gui.guiFontThin,
+                Width = (descW - 8) * GUI.guiScale / GUI.TEXTSCALE,
+                Height = (descH - 8) * GUI.guiScale / GUI.TEXTSCALE,
+                Font = Game.gui.guiFont,
                 Text = previewDesc
             };
             Game.gui.drawRStringUI(l, new Vector2(textX, textY), TextHorizontalAlignment.Left);

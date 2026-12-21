@@ -132,8 +132,9 @@ namespace FontStashSharp.Rasterizers.FreeType
             // NOTE: this font which we are using is 9x16, 4 below the line, 12 above the line. It kind of renders off-centre though
             // hacky solution: render it slightly lower lol
             // this used to exist in the GUI code (just render the text lower) but this is probably a better place for it, it does it globally
-            y0 += 2;
-            y1 += 2;
+            // (1px puts it on the same baseline as our own font, see PixFont)
+            y0 += 1;
+            y1 += 1;
         }
 
 		public unsafe void GetMetricsForSize(float fontSize, out int ascent, out int descent, out int lineHeight)

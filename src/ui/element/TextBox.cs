@@ -158,6 +158,7 @@ public class TextBox : GUIElement {
         else {
             Game.gui.drawString(headerText + displayInput, new Vector2(bounds.X, bounds.Y) + padding * GUI.guiScale);
         }
+
         // draw cursor if focused (blink every 500ms)
         if (focused && (Game.permanentStopwatch.ElapsedMilliseconds / 500) % 2 == 0) {
             var beforeCursor = displayInput[..Math.Min(cursorPos, displayInput.Length)];

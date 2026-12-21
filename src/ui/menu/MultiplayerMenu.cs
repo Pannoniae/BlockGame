@@ -38,6 +38,8 @@ public class MultiplayerMenu : ScrollableMenu {
 
     public MultiplayerMenu() {
         var title = Text.createText(this, "title", new Vector2I(0, 8), "Multiplayer");
+        title.scale = 2f;
+        title.font = Game.gui.guiFontScribe;
         title.horizontalAnchor = HorizontalAnchor.CENTREDCONTENTS;
         title.verticalAnchor = VerticalAnchor.TOP;
         addElement(title);
@@ -406,9 +408,9 @@ public class MultiplayerMenu : ScrollableMenu {
         if (lanServers.Count == 0) {
             var dots = (int)(Game.permanentStopwatch.ElapsedMilliseconds / 400 % 4);
             var str = "Scanning for LAN games" + new string('.', dots);
-            var w = Game.gui.measureString("Scanning for LAN games", true).X;
+            var w = Game.gui.measureString("Scanning for LAN games").X;
             var y = size.Y - 54 * GUI.guiScale;
-            Game.gui.drawStringThin(str, new Vector2((size.X - w) / 2f, y), new Color(160, 160, 160, 255));
+            Game.gui.drawString(str, new Vector2((size.X - w) / 2f, y), new Color(160, 160, 160, 255));
         }
     }
 

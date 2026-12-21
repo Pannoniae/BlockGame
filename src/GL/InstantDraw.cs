@@ -1066,8 +1066,11 @@ public class FastInstantDrawEntity : InstantDraw<EntityVertex> {
         currentVertex++;
     }
 
-    protected new void resizeStorage() {
+    private void resizeStorage(int needed) {
         var newMaxVertices = maxVertices * 2;
+        while (newMaxVertices < needed) {
+            newMaxVertices *= 2;
+        }
 
         unsafe {
             // unmap old buffer
@@ -1108,6 +1111,12 @@ public class FastInstantDrawEntity : InstantDraw<EntityVertex> {
 
     public new void end() {
         if (currentVertex == 0) return;
+
+        // endFrame() is too late for this, by then we've already written past the end of the buffer and the GPU shat itself
+        // (the draws before this one still have the old buffer, GL keeps it alive until they're done)
+        if (writePosition + currentVertex > maxVertices) {
+            resizeStorage(writePosition + currentVertex);
+        }
 
         // calculate absolute position in buffer
         int regionStart = currentRegion * maxVertices;
@@ -1179,7 +1188,7 @@ public class FastInstantDrawEntity : InstantDraw<EntityVertex> {
         // check if we need to resize based on peak usage
         if (peak > maxVertices * 0.8f) {
             Log.info($"FastInstantDrawEntity peak usage ({peak}/{maxVertices}), resizing...");
-            resizeStorage();
+            resizeStorage(peak);
             // after resize, stay in current region (writePosition already reset to 0)
         }
         else {

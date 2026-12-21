@@ -11,6 +11,7 @@ namespace BlockGame.util;
  * &0-9, a-f = standard 16 colours
  * &g-w = extended 8 colours (g=16, w=23)
  * &r = reset to white
+ * &V = voynich (&R is reset)
  */
 public static class TextColours {
     /** map &-codes to colour indices */
@@ -50,18 +51,25 @@ public static class TextColours {
     };
 
     /** segment of colored text with optional style */
-    public record struct ColourSegment(string text, Color color, TextStyle style = TextStyle.None);
+    public record struct ColourSegment(string text, Color color, TextStyle style = TextStyle.None, bool voynich = false, bool code = false);
 
     /**
      * parse text with &-codes into colored segments.
      * &amp;a turns text green, &amp;c turns it red, etc.
      * &amp;I = italic, &amp;B = bold, &amp;U = underline, &amp;S = strikethrough, &amp;R = reset style
+     *
+     * raw keeps the codes as their own segments, so you can see what you're typing.
      */
-    public static List<ColourSegment> parse(string text) {
+    public static List<ColourSegment> parse(string text, Color def = default, bool raw = false) {
+        if (def == default) {
+            def = Color.White;
+        }
+
         var segments = new List<ColourSegment>();
         var sb = new StringBuilder();
-        var currentColour = Color.White;
+        var currentColour = def;
         var currentStyle = TextStyle.None;
+        var voynich = false;
 
         for (int i = 0; i < text.Length; i++) {
             if (text[i] == '&' && i + 1 < text.Length) {
@@ -76,17 +84,23 @@ public static class TextColours {
                         'U' => TextStyle.Underline,
                         'S' => TextStyle.Strikethrough,
                         'R' => TextStyle.None, // reset style
+                        'V' => currentStyle, // not a style, switches the font
                         _ => null
                     };
 
                     if (newStyle.HasValue) {
                         // flush current segment
                         if (sb.Length > 0) {
-                            segments.Add(new ColourSegment(sb.ToString(), currentColour, currentStyle));
+                            segments.Add(createSegment(sb, currentColour, currentStyle, voynich));
                             sb.Clear();
                         }
 
+                        if (raw) {
+                            segments.Add(new ColourSegment(text.Substring(i, 2), currentColour, code: true));
+                        }
+
                         currentStyle = newStyle.Value;
+                        voynich = code == 'V' || (voynich && code != 'R');
                         i++; // skip the code char
                         continue;
                     }
@@ -96,12 +110,16 @@ public static class TextColours {
                 if (map.TryGetValue(lowerCode, out int colorIdx)) {
                     // flush current segment
                     if (sb.Length > 0) {
-                        segments.Add(new ColourSegment(sb.ToString(), currentColour, currentStyle));
+                        segments.Add(createSegment(sb, currentColour, currentStyle, voynich));
                         sb.Clear();
                     }
 
                     // update colour
-                    currentColour = CandyBlock.colours[colorIdx];
+                    currentColour = lowerCode == 'r' ? def : CandyBlock.colours[colorIdx];
+
+                    if (raw) {
+                        segments.Add(new ColourSegment(text.Substring(i, 2), currentColour, code: true));
+                    }
                     i++; // skip the code char
                     continue;
                 }
@@ -112,11 +130,56 @@ public static class TextColours {
 
         // flush remaining
         if (sb.Length > 0) {
-            segments.Add(new ColourSegment(sb.ToString(), currentColour, currentStyle));
+            segments.Add(createSegment(sb, currentColour, currentStyle, voynich));
         }
 
         return segments;
     }
+
+    private static ColourSegment createSegment(StringBuilder sb, Color colour, TextStyle style, bool voynich) {
+        if (voynich) {
+            decode(sb);
+        }
+
+        return new ColourSegment(sb.ToString(), colour, style, voynich);
+    }
+
+    /**
+     * EVA to glyphs. everything which isn't a normal letter lives at U+E000 + something
+     */
+    private static void decode(StringBuilder sb) {
+        // proper EVA capitalises the letters which are joined, so do these before the capitals, longest first
+        sb.Replace("cTh", "cth").Replace("cKh", "ckh").Replace("cPh", "cph").Replace("cFh", "cfh").Replace("Sh", "sh");
+        sb.Replace("cth", "\uE003").Replace("ckh", "\uE004").Replace("cph", "\uE005").Replace("cfh", "\uE006")
+            .Replace("ch", "\uE001").Replace("sh", "\uE002");
+
+        for (int i = 0; i < sb.Length; i++) {
+            var c = sb[i];
+            if (char.IsAsciiLetterUpper(c)) {
+                // there's no uppercase in voynich, so capitals are the weird glyph which looks like that letter
+                var n = weird(c);
+                sb[i] = n != 0 ? (char)(0xE000 + n) : char.ToLowerInvariant(c);
+            }
+            else if (c == '@' && i + 4 < sb.Length && sb[i + 4] == ';' && int.TryParse(sb.ToString(i + 1, 3), out var n) && isWeird(n)) {
+                // @139; so you can paste transcriptions. the ones we don't have stay as they are
+                sb.Remove(i, 5).Insert(i, (char)(0xE000 + n));
+            }
+        }
+    }
+
+    private static int weird(char c) => c switch {
+        'A' => 211,
+        'E' => 191,
+        'G' => 135,
+        'O' => 201,
+        'P' => 206,
+        'S' => 187,
+        'T' => 139,
+        'Z' => 192,
+        _ => 0
+    };
+
+    private static bool isWeird(int n) => n is 135 or 139 or 187 or 191 or 192 or 201 or 206 or 211;
 
     /**
      * strip all &-codes from text, leaving plain text
@@ -130,7 +193,7 @@ public static class TextColours {
                 char lowerCode = char.ToLower(code);
 
                 // check for style codes (uppercase)
-                if (char.IsUpper(code) && (code is 'I' or 'B' or 'U' or 'S' or 'R')) {
+                if (char.IsUpper(code) && (code is 'I' or 'B' or 'U' or 'S' or 'R' or 'V')) {
                     i++; // skip the code char
                     continue;
                 }

@@ -74,10 +74,7 @@ public class ItemEntityRenderer : EntityRenderer<ItemEntity> {
         var block = itemEntity.stack.getItem().getBlock();
         var metadata = (byte)itemEntity.stack.metadata;
 
-        var world = itemEntity.world;
-
-        var pos = itemEntity.position.toBlockPos();
-        var l = world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = itemEntity.getRenderLight();
 
         Game.graphics.tex(0, Game.textures.blockTexture);
         // centre the block around origin
@@ -113,9 +110,7 @@ public class ItemEntityRenderer : EntityRenderer<ItemEntity> {
 
         var item = itemEntity.stack.getItem();
 
-        var world = itemEntity.world;
-        var pos = itemEntity.position.toBlockPos();
-        var l = world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = itemEntity.getRenderLight();
 
 
 

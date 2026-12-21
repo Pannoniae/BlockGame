@@ -47,10 +47,7 @@ public class FallingBlockEntityRenderer : EntityRenderer<FallingBlockEntity> {
         vertices.Clear();
 
         var metadata = fallingBlock.blockMeta;
-        var world = fallingBlock.world;
-
-        var pos = fallingBlock.position.toBlockPos();
-        var l = world.getLightC(pos.X, pos.Y, pos.Z);
+        var l = fallingBlock.getRenderLight();
 
         Game.graphics.tex(0, Game.textures.blockTexture);
         Game.blockRenderer.renderBlock(block, metadata, Vector3I.Zero, vertices,

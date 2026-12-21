@@ -247,6 +247,7 @@ public partial class World : IDisposable {
 
                 // set spawn
                 spawn = player.position;
+                Voynich.placeSign(this);
 
                 // set player gamemode
                 player.gameMode = GameMode.creative;
@@ -254,6 +255,7 @@ public partial class World : IDisposable {
             // in the multiplayer server, find a safe spawn position for the player
             else if (!isClient) {
                 ensureSpawnClearance();
+                Voynich.placeSign(this);
             }
         }
 

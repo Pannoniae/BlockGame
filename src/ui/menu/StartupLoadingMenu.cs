@@ -18,15 +18,14 @@ public class StartupLoadingMenu : Menu {
 
     public StartupLoadingMenu() {
         titleText = Text.createText(this, "titleText", new Vector2I(0, 0), "BlockGame");
+        titleText.font = Game.gui.guiFontScribe;
         titleText.centreContents();
-        //titleText.thin = true;
         titleText.updateLayout();
         // Title text is bigger by default, no scale property needed
         addElement(titleText);
 
         statusText = Text.createText(this, "statusText", new Vector2I(0, 50), "Loading...");
         statusText.centreContents();
-        //statusText.thin = true;
         statusText.updateLayout();
         addElement(statusText);
 
