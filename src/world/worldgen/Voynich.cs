@@ -16,6 +16,9 @@ public class Voynich {
     private static readonly string[] ends = ["dy", "dy", "y", "aiin", "ain", "ar", "al", "or", "ol", "am"];
     private const string WEIRD = "AEGOPSTZ";
 
+    /** how far the sign can be from spawn */
+    private const int RADIUS = 32;
+
     private const int WORDS = 10;
 
     /** width of a sign line in font pixels. there's no font on the server, so this has to be a guess (on the safe side) */
@@ -61,6 +64,15 @@ public class Voynich {
         return w.s + w.m + w.e;
     }
 
+    private string getOdd() {
+        if (rand.Next(4) == 0) {
+            return WEIRD[rand.Next(WEIRD.Length)].ToString();
+        }
+
+        var c = TextColours.VARIANTS[rand.Next(TextColours.VARIANTS.Length)];
+        return $"{c}{rand.Next(TextColours.variants(c).Length) + 1}";
+    }
+
     private static int getWidth(string s) => s.Length * 8;
 
     private string getLine(string ch) {
@@ -82,7 +94,7 @@ public class Voynich {
         var name = "ptkf"[rand.Next(4)] + pick(mids) + pick(ends);
 
         // one word has a letter which doesn't exist anywhere else
-        var odd = WEIRD[rand.Next(WEIRD.Length)] + pick(mids) + pick(ends);
+        var odd = getOdd() + pick(mids) + pick(ends);
         var where = 1 + rand.Next(2);
 
         var lines = new string[4];
@@ -102,35 +114,37 @@ public class Voynich {
     public static void placeSign(World world) {
         var rand = new XRandom(world.seed);
         var sx = (int)Math.Floor(world.spawn.X);
-        var sy = (int)Math.Floor(world.spawn.Y);
         var sz = (int)Math.Floor(world.spawn.Z);
 
         for (int i = 0; i < 200; i++) {
-            var dx = rand.Next(15) - 7;
-            var dz = rand.Next(15) - 7;
+            var dx = rand.Next(RADIUS * 2 + 1) - RADIUS;
+            var dz = rand.Next(RADIUS * 2 + 1) - RADIUS;
             // not *directly* at spawn
-            if (dx * dx + dz * dz < 18) {
+            var d = dx * dx + dz * dz;
+            if (d is < 18 or > RADIUS * RADIUS) {
                 continue;
             }
 
-            for (int y = sy + 4; y >= sy - 4; y--) {
-                var x = sx + dx;
-                var z = sz + dz;
-                if (y < 1 || world.getBlock(x, y, z) != Block.AIR.id || !Block.fullBlock[world.getBlock(x, y - 1, z)]) {
-                    continue;
-                }
-
-                world.setBlockMetadata(x, y, z, ((uint)Block.SIGN.id).setMetadata((byte)rand.Next(16)));
-
-                var text = new Voynich(world.seed).getText();
-                var be = new SignBlockEntity();
-                for (int l = 0; l < be.lines.Count; l++) {
-                    be.lines[l] = text[l];
-                }
-
-                world.setBlockEntity(x, y, z, be);
-                return;
+            var x = sx + dx;
+            var z = sz + dz;
+            // 0 is either a hole or it isn't loaded
+            var h = world.getHeight(x, z);
+            var y = h + 1;
+            // no water, no treetops
+            if (h == 0 || world.getBlock(x, y, z) != Block.AIR.id || Block.leaves[world.getBlock(x, h, z)]) {
+                continue;
             }
+
+            world.setBlockMetadata(x, y, z, ((uint)Block.SIGN.id).setMetadata((byte)rand.Next(16)));
+
+            var text = new Voynich(world.seed).getText();
+            var be = new SignBlockEntity();
+            for (int l = 0; l < be.lines.Count; l++) {
+                be.lines[l] = text[l];
+            }
+
+            world.setBlockEntity(x, y, z, be);
+            return;
         }
     }
 }

@@ -67,7 +67,7 @@ public class WorldEntry : GUIElement {
         var metaStr = $"{genName} | seed: {seed} | {sizeStr} | {timeAgo}";
 
         var metaPos = new Vector2(bounds.X + textOffset.X * GUI.guiScale, bounds.Y + (bounds.Height - 8 * GUI.guiScale) - (textOffset.Y + 1) * GUI.guiScale);
-        Game.gui.drawStringThin(metaStr, metaPos);
+        Game.gui.drawString(metaStr, metaPos);
     }
 
     public override void click(MouseButton button) {

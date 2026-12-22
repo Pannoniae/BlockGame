@@ -158,7 +158,17 @@ public static class TextColours {
             if (char.IsAsciiLetterUpper(c)) {
                 // there's no uppercase in voynich, so capitals are the weird glyph which looks like that letter
                 var n = weird(c);
-                sb[i] = n != 0 ? (char)(0xE000 + n) : char.ToLowerInvariant(c);
+                c = n != 0 ? (char)(0xE000 + n) : char.ToLowerInvariant(c);
+                sb[i] = c;
+            }
+
+            // s1, k2... are the odd variants of that letter
+            if (char.IsAsciiLetterLower(c) && i + 1 < sb.Length && sb[i + 1] is >= '1' and <= '9') {
+                var v = variants(c);
+                var d = sb[i + 1] - '1';
+                if (d < v.Length) {
+                    sb.Remove(i, 2).Insert(i, (char)(0xE000 + v[d]));
+                }
             }
             else if (c == '@' && i + 4 < sb.Length && sb[i + 4] == ';' && int.TryParse(sb.ToString(i + 1, 3), out var n) && isWeird(n)) {
                 // @139; so you can paste transcriptions. the ones we don't have stay as they are
@@ -179,7 +189,43 @@ public static class TextColours {
         _ => 0
     };
 
-    private static bool isWeird(int n) => n is 135 or 139 or 187 or 191 or 192 or 201 or 206 or 211;
+    /** these letters have variants */
+    public const string VARIANTS = "tkpfsrydmxaci";
+
+    /** extended EVA numbers */
+    public static ReadOnlySpan<byte> variants(char c) => c switch {
+        't' => [137, 159, 151, 194],
+        'k' => [162, 212, 146, 134, 196],
+        'p' => [167, 168, 132, 133, 188, 214, 177, 245, 213],
+        // the REALLY fancy ones
+        'f' => [171, 199, 156, 184, 130, 148, 155, 198, 183],
+        's' => [138, 209, 243, 164],
+        'r' => [131, 147, 153, 242],
+        'y' => [240, 222, 175, 189, 190],
+        'd' => [241],
+        'm' => [244],
+        'x' => [154, 185, 172],
+        'a' => [152, 165, 210],
+        'c' => [140, 149],
+        'i' => [182, 246, 170, 169],
+        _ => []
+    };
+
+    private static bool isWeird(int n) {
+        if (n is 135 or 139 or 187 or 191 or 192 or 201 or 206 or 211) {
+            return true;
+        }
+
+        foreach (var c in VARIANTS) {
+            foreach (var v in variants(c)) {
+                if (v == n) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     /**
      * strip all &-codes from text, leaving plain text

@@ -247,7 +247,6 @@ public partial class World : IDisposable {
 
                 // set spawn
                 spawn = player.position;
-                Voynich.placeSign(this);
 
                 // set player gamemode
                 player.gameMode = GameMode.creative;
@@ -255,7 +254,6 @@ public partial class World : IDisposable {
             // in the multiplayer server, find a safe spawn position for the player
             else if (!isClient) {
                 ensureSpawnClearance();
-                Voynich.placeSign(this);
             }
         }
 
@@ -279,6 +277,11 @@ public partial class World : IDisposable {
         // notify all entities of the chunks they're actually in
         // handled in loadChunk!
         setupAutosave();
+
+        // not in init, there are only like 5 chunks at that point
+        if (!loadingSave && isServer) {
+            Voynich.placeSign(this);
+        }
 
         // process *all* the lighting so we won't get in a doomloop where we want to save, but lighting isn't done yet but saving is slow -> doomloop of constantly trying to save while game is frozen forever
         // this is because our saving is fairly slow (nbtcompound + 5 elements for each element..... multiply that by a few million and it's fucked.)
@@ -1275,6 +1278,11 @@ public partial class World : IDisposable {
         chunk.removeFromCache();
 
         // ONLY DO THIS WHEN IT'S ALREADY SAVED
+        // these have their own list too, otherwise they keep ticking as ghosts
+        foreach (var be in chunk.blockEntities.Values) {
+            blockEntities.Remove(be);
+        }
+
         chunkList.Remove(chunk);
         chunks.Remove(coord.toLong());
         chunk.destroyChunk();
@@ -1300,6 +1308,11 @@ public partial class World : IDisposable {
 
         // invalidate neighbour caches before removal
         chunk.removeFromCache();
+
+        // these have their own list too, otherwise they keep ticking as ghosts
+        foreach (var be in chunk.blockEntities.Values) {
+            blockEntities.Remove(be);
+        }
 
         chunkList.Remove(chunk);
         chunks.Remove(coord.toLong());
