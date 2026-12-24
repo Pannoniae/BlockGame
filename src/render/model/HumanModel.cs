@@ -24,23 +24,26 @@ public class HumanModel : EntityModel {
     public readonly Cube rightLeg = new Cube().pos(1.5f, 10, 0f).off(-1.5f, -10, -1.5f).ext(3, 10, 3).tex(0, 16).mirror().gen(xs, ys);
     public readonly Cube leftLeg = new Cube().pos(-1.5f, 10, 0f).off(-1.5f, -10, -1.5f).ext(3, 10, 3).tex(0, 16).gen(xs, ys);
 
-    // body overlay: 0.5 overhang on every side (7x11x4), own texture, unwrap at (0,0) -> 22x15 px.
+    // body overlay: 0.25 overhang on every side. the texture is drawn for 7x11x4, so shrink with inf to keep the UVs. unwrap at (0,0) -> 22x15 px.
     // UVs are generated lazily from the real texture size so the png can be any size
-    public readonly Cube chest = new Cube().pos(0, 20, 0).off(-3.5f, -10.5f, -2f).ext(7, 11, 4).tex(0, 0);
+    public readonly Cube chest = new Cube().pos(0, 20, 0).off(-3.5f, -10.5f, -2f).ext(7, 11, 4).inf(-0.25f).tex(0, 0);
     // top 10px of the arms, 12x13 px unwrap at (0,15), shared by both.
-    // same size as the arm, 0.03 is just enough to not z-fight with it
-    public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15).mirror();
-    public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15);
+    // 0.22 overhang on every side, just under the chest's 0.25 so the two don't z-fight at the shoulder
+    public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(0, 15).mirror();
+    public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(0, 15);
     // boots: leg-sized, no overhang. own texture, 12x13 unwrap at (0,0)
     public readonly Cube rightBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0).mirror();
     public readonly Cube leftBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0);
+    // helmet: head-sized (8x8x8), no overhang. own texture, 32x16 unwrap at (0,0)
+    public readonly Cube helmet = new Cube().off(-4, 0, -4).ext(8, 8, 8).inf(0.03f).tex(0, 0);
     // last texture size the armour UVs were generated for
-    private int cw, ch, bw, bh;
+    private int hw, hh, cw, ch, bw, bh;
 
     public bool armRaise = false;
     public bool sneaking = false;
 
     /** worn armour model textures, null = slot empty. set by the renderer each frame */
+    public BTexture2D? htex;
     public BTexture2D? ctex;
     public BTexture2D? btex;
 
@@ -146,6 +149,20 @@ public class HumanModel : EntityModel {
         leftLeg.xfrender(ide, mat, scale);
 
         // each armour piece has its own texture -> flush the skin batch per piece, rebind skin after for the caller's end()
+        if (htex != null) {
+            if (hw != htex.width || hh != htex.height) {
+                hw = htex.width;
+                hh = htex.height;
+                helmet.gen(hw, hh);
+            }
+
+            helmet.position = head.position;
+            helmet.rotation = head.rotation;
+
+            bind(ide, htex);
+            helmet.xfrender(ide, mat, scale);
+        }
+
         if (ctex != null) {
             if (cw != ctex.width || ch != ctex.height) {
                 cw = ctex.width;
@@ -186,7 +203,7 @@ public class HumanModel : EntityModel {
             leftBoot.xfrender(ide, mat, scale);
         }
 
-        if (ctex != null || btex != null) {
+        if (htex != null || ctex != null || btex != null) {
             bind(ide, tex);
         }
 

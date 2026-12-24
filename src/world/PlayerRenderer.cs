@@ -39,6 +39,7 @@ public class PlayerRenderer : MobRenderer<Player> {
 
         model.sneaking = player.sneaking;
         var arm = player.inventory.armour;
+        model.htex = (arm[ArmourItem.HELMET].getItem() as ArmourItem)?.tex3d;
         model.ctex = (arm[ArmourItem.CHEST].getItem() as ArmourItem)?.tex3d;
         model.btex = (arm[ArmourItem.BOOTS].getItem() as ArmourItem)?.tex3d;
 

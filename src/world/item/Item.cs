@@ -138,6 +138,7 @@ public class Item {
     public static Item UZI_AMMO;
 
     public static Item LW_BOOTS;
+    public static Item GOLD_HELMET;
     public static Item GOLD_CHESTPLATE;
     public static Item WW_BOOTS;
     public static Item BUNNY_BOOTS;
@@ -575,6 +576,9 @@ public class Item {
         //armor
         LW_BOOTS = register("lwBoots", new ArmourItem("Lava Walking Boots", ArmourItem.BOOTS, "textures/entity/boots_lava.png"));
         LW_BOOTS.tex = uv("items.png", 1, 11);
+
+        GOLD_HELMET = register("goldHelmet", new ArmourItem("Gold Helmet", ArmourItem.HELMET, "textures/entity/gold_helmet.png"));
+        GOLD_HELMET.tex = uv("items.png", 1, 12);
 
         GOLD_CHESTPLATE = register("goldChestplate", new ArmourItem("Gold Chestplate", ArmourItem.CHEST, "textures/entity/gold_chestplate.png"));
         GOLD_CHESTPLATE.tex = uv("items.png", 0, 12);
