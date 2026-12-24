@@ -3,6 +3,7 @@ using BlockGame.main;
 using BlockGame.render.model;
 using BlockGame.util;
 using BlockGame.world.entity;
+using BlockGame.world.item;
 using FontStashSharp;
 using Molten.DoublePrecision;
 using Silk.NET.OpenGL.Legacy;
@@ -37,8 +38,9 @@ public class PlayerRenderer : MobRenderer<Player> {
         model.armRaise = item != ItemStack.EMPTY;
 
         model.sneaking = player.sneaking;
-        // TODO gate on player.inventory.armour[1] once the gold chestplate item exists
-        model.chestplate = true;
+        var arm = player.inventory.armour;
+        model.ctex = (arm[ArmourItem.CHEST].getItem() as ArmourItem)?.tex3d;
+        model.btex = (arm[ArmourItem.BOOTS].getItem() as ArmourItem)?.tex3d;
 
         base.render(mat, player, scale, interp);
 

@@ -138,6 +138,7 @@ public class Item {
     public static Item UZI_AMMO;
 
     public static Item LW_BOOTS;
+    public static Item GOLD_CHESTPLATE;
     public static Item WW_BOOTS;
     public static Item BUNNY_BOOTS;
 
@@ -572,16 +573,17 @@ public class Item {
         //material[UZI_AMMO.id] = true;
 
         //armor
-        LW_BOOTS = register("lwBoots", new Item("Lava Walking Boots"));
+        LW_BOOTS = register("lwBoots", new ArmourItem("Lava Walking Boots", ArmourItem.BOOTS, "textures/entity/boots_lava.png"));
         LW_BOOTS.tex = uv("items.png", 1, 11);
-        //armour[LW_BOOTS.id] = true;
 
-        WW_BOOTS = register("wwBoots", new Item("Water Walking Boots"));
+        GOLD_CHESTPLATE = register("goldChestplate", new ArmourItem("Gold Chestplate", ArmourItem.CHEST, "textures/entity/gold_chestplate.png"));
+        GOLD_CHESTPLATE.tex = uv("items.png", 0, 12);
+
+        WW_BOOTS = register("wwBoots", new ArmourItem("Water Walking Boots", ArmourItem.BOOTS, "textures/entity/boots_water.png"));
         WW_BOOTS.tex = uv("items.png", 2, 11);
-        //armour[WW_BOOTS.id] = true;
         
-        BUNNY_BOOTS = register("bunnyBoots", new BunnyBoots("Bunny Boots", 12));
-        BUNNY_BOOTS.tex = uv("items.png", 2, 11);
+        //BUNNY_BOOTS = register("bunnyBoots", new BunnyBoots("Bunny Boots", 12));
+        //BUNNY_BOOTS.tex = uv("items.png", 2, 11);
 
 
         // all blocks are already marked as materials during Block.register() lol

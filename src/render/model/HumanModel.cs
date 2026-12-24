@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using BlockGame.GL;
 using BlockGame.main;
 using BlockGame.util;
 using BlockGame.world;
@@ -30,11 +31,18 @@ public class HumanModel : EntityModel {
     // same size as the arm, 0.03 is just enough to not z-fight with it
     public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15).mirror();
     public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 15);
-    private int cw, ch;
+    // boots: leg-sized, no overhang. own texture, 12x13 unwrap at (0,0)
+    public readonly Cube rightBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0).mirror();
+    public readonly Cube leftBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0);
+    // last texture size the armour UVs were generated for
+    private int cw, ch, bw, bh;
 
     public bool armRaise = false;
     public bool sneaking = false;
-    public bool chestplate = false;
+
+    /** worn armour model textures, null = slot empty. set by the renderer each frame */
+    public BTexture2D? ctex;
+    public BTexture2D? btex;
 
     public override void render(MatrixStack mat, Entity e, float apos, float aspeed, float scale, double interp) {
         var tex = Game.textures.human;
@@ -137,12 +145,11 @@ public class HumanModel : EntityModel {
         rightLeg.xfrender(ide, mat, scale);
         leftLeg.xfrender(ide, mat, scale);
 
-        if (chestplate) {
-            // different texture -> flush the skin batch, draw armour, rebind skin for the caller's end()
-            var ct = Game.textures.goldChest;
-            if (cw != ct.width || ch != ct.height) {
-                cw = ct.width;
-                ch = ct.height;
+        // each armour piece has its own texture -> flush the skin batch per piece, rebind skin after for the caller's end()
+        if (ctex != null) {
+            if (cw != ctex.width || ch != ctex.height) {
+                cw = ctex.width;
+                ch = ctex.height;
                 chest.gen(cw, ch);
                 rightSleeve.gen(cw, ch);
                 leftSleeve.gen(cw, ch);
@@ -155,19 +162,43 @@ public class HumanModel : EntityModel {
             leftSleeve.position = leftArm.position;
             leftSleeve.rotation = leftArm.rotation;
 
-            ide.end();
-            Game.graphics.tex(0, ct);
-            ide.begin(PrimitiveType.Quads);
+            bind(ide, ctex);
             chest.xfrender(ide, mat, scale);
             rightSleeve.xfrender(ide, mat, scale);
             leftSleeve.xfrender(ide, mat, scale);
-            ide.end();
-            Game.graphics.tex(0, tex);
-            ide.begin(PrimitiveType.Quads);
+        }
+
+        if (btex != null) {
+            if (bw != btex.width || bh != btex.height) {
+                bw = btex.width;
+                bh = btex.height;
+                rightBoot.gen(bw, bh);
+                leftBoot.gen(bw, bh);
+            }
+
+            rightBoot.position = rightLeg.position;
+            rightBoot.rotation = rightLeg.rotation;
+            leftBoot.position = leftLeg.position;
+            leftBoot.rotation = leftLeg.rotation;
+
+            bind(ide, btex);
+            rightBoot.xfrender(ide, mat, scale);
+            leftBoot.xfrender(ide, mat, scale);
+        }
+
+        if (ctex != null || btex != null) {
+            bind(ide, tex);
         }
 
         // restore arm positions
         leftArm.position = lpos;
         rightArm.position = rpos;
+    }
+
+    /** flush what's batched so far and continue with another texture */
+    private static void bind(FastInstantDrawEntity ide, BTexture2D t) {
+        ide.end();
+        Game.graphics.tex(0, t);
+        ide.begin(PrimitiveType.Quads);
     }
 }

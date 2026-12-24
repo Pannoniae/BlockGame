@@ -154,7 +154,11 @@ public class ItemSlot {
 }
 
 public class ArmourSlot : ItemSlot {
-    public ArmourSlot(Inventory? inventory, int index, int x, int y) : base(inventory, index, x, y) {
+    /** ArmourItem.HELMET/CHEST/BOOTS */
+    public readonly int type;
+
+    public ArmourSlot(Inventory? inventory, int index, int x, int y, int type) : base(inventory, index, x, y) {
+        this.type = type;
     }
 
     public override bool accept(ItemStack stack) {
@@ -162,8 +166,7 @@ public class ArmourSlot : ItemSlot {
             return true;
         }
 
-        var item = stack.getItem();
-        return Item.armour[item.id];
+        return stack.getItem() is ArmourItem a && a.type == type;
     }
 }
 

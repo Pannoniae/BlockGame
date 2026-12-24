@@ -76,7 +76,7 @@ public class SurvivalInventoryContext : InventoryContext {
         for (int i = 0; i < 3; i++) {
             slots.Add(new ArmourSlot(playerInv, PlayerInventory.ARMOUR + i,
                 armourX,
-                armourY + i * (ItemSlot.SLOTSIZE + armourGap)));
+                armourY + i * (ItemSlot.SLOTSIZE + armourGap), i));
         }
 
         // Crafting grid (2x2 = 4 slots)
