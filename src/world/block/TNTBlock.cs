@@ -6,6 +6,14 @@ using Molten.DoublePrecision;
 namespace BlockGame.world.block;
 
 public class TNTBlock(string name) : Block(name) {
+    /** Cube, but the bottom's U is mirrored so the grooves line up with the sides. */
+    public static BlockModel makeModel(Block bl) {
+        var model = BlockModel.makeCube(bl);
+        var d = bl.uvs[4];
+        model.faces[4] = new(1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, d + new UVPair(1, 0), d + new UVPair(0, 1), RawDirection.DOWN);
+        return model;
+    }
+
     /** light the fuse */
     public static void prime(World world, int x, int y, int z) {
         if (!world.isServer) {

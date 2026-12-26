@@ -1368,8 +1368,11 @@ public partial class Block {
         WIRE.setHardness(0.1);
 
         TNT = register("tnt", new TNTBlock("TNT"));
-        TNT.setTex(grassUVs(17, 1, 16, 1, 18, 1));
-        TNT.setModel(BlockModel.makeCube(TNT));
+        // west/north use a side texture with the grooves shifted by 1px, U runs against the top there
+        var tntSide = uv("blocks.png", 16, 1);
+        var tntSide2 = uv("blocks.png", 19, 1);
+        TNT.setTex(tntSide2, tntSide, tntSide, tntSide2, uv("blocks.png", 18, 1), uv("blocks.png", 17, 1));
+        TNT.setModel(TNTBlock.makeModel(TNT));
         TNT.material(Material.ORGANIC);
         TNT.setFlammable(100);
 
