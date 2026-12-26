@@ -19,9 +19,8 @@ public class CraftingTableMenu : InventoryMenu {
         this.guiPos = guiPos;
         this.craftingCtx = ctx;
 
-        invTex?.Dispose();
-        invTex = new BTexture2D("textures/crafting_table.png");
-        invTex.reload();
+        // shared + cached so it gets hot reloaded, don't dispose!
+        invTex = Game.textures.get("textures/crafting_table.png");
 
         resize(guiPos);
     }

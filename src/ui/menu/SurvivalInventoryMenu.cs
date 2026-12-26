@@ -49,9 +49,8 @@ public class SurvivalInventoryMenu : InventoryMenu {
     public SurvivalInventoryMenu(Vector2I guiPos) {
         this.guiPos = guiPos;
 
-        invTex?.Dispose();
-        invTex = new BTexture2D("textures/inventory.png");
-        invTex.reload();
+        // shared + cached so it gets hot reloaded, don't dispose!
+        invTex = Game.textures.get("textures/inventory.png");
 
         survivalCtx = (SurvivalInventoryContext)Game.player.inventoryCtx;
 

@@ -27,6 +27,10 @@ public class BTexture2D : IEquatable<BTexture2D>, IDisposable {
     }
 
     public virtual unsafe void reload() {
+        // decode first, so a broken file keeps the old texture alive
+        using var s = Game.textures.open(path!);
+        var img = Image.Load<Rgba32>(s);
+
         var GL = Game.GL;
         GL.DeleteTexture(handle);
         handle = GL.CreateTexture(TextureTarget.Texture2D);
@@ -37,13 +41,14 @@ public class BTexture2D : IEquatable<BTexture2D>, IDisposable {
         GL.TextureParameter(handle, TextureParameterName.TextureBaseLevel, 0);
         GL.TextureParameter(handle, TextureParameterName.TextureMaxLevel, 0);
         image?.Dispose();
-        using var s = Game.textures.open(path!);
-        image = Image.Load<Rgba32>(s);
+        image = img;
         uploadImage(GL, image);
     }
 
     /** load from absolute path (not assets/) */
     public unsafe void loadFromFile(string absolutePath) {
+        var img = Image.Load<Rgba32>(absolutePath);
+
         var GL = Game.GL;
         GL.DeleteTexture(handle);
         handle = GL.CreateTexture(TextureTarget.Texture2D);
@@ -54,7 +59,7 @@ public class BTexture2D : IEquatable<BTexture2D>, IDisposable {
         GL.TextureParameter(handle, TextureParameterName.TextureBaseLevel, 0);
         GL.TextureParameter(handle, TextureParameterName.TextureMaxLevel, 0);
         image?.Dispose();
-        image = Image.Load<Rgba32>(absolutePath);
+        image = img;
         uploadImage(GL, image);
     }
 

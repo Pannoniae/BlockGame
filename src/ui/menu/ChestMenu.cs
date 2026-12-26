@@ -1,4 +1,5 @@
 using BlockGame.GL;
+using BlockGame.main;
 using BlockGame.util;
 using BlockGame.world.item.inventory;
 using Molten;
@@ -17,9 +18,8 @@ public class ChestMenu : InventoryMenu {
         this.guiPos = guiPos;
         chestCtx = ctx;
 
-        invTex?.Dispose();
-        invTex = new BTexture2D("textures/chest_inventory.png");
-        invTex.reload();
+        // shared + cached so it gets hot reloaded, don't dispose!
+        invTex = Game.textures.get("textures/chest_inventory.png");
 
         resize(guiPos);
     }

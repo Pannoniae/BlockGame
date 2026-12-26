@@ -45,7 +45,7 @@ public class Cube {
     public bool dside;
 
     /** Grows the geometry only, UVs stay put (unlike exp) */
-    public float inflate;
+    public Vector3 inflate;
 
 
     private Matrix4x4 cmat;
@@ -87,7 +87,11 @@ public class Cube {
     }
 
     public Cube inf(float e) {
-        inflate = e;
+        return inf(e, e, e);
+    }
+
+    public Cube inf(float x, float y, float z) {
+        inflate = new Vector3(x, y, z);
         return this;
     }
 
@@ -110,12 +114,12 @@ public class Cube {
      * alternatively we could define all the props in some giant
      */
     public Cube gen(int xs, int ys) {
-        float x0 = offset.X - inflate;
-        float y0 = offset.Y - inflate;
-        float z0 = offset.Z - inflate;
-        float x1 = offset.X + extents.X + inflate;
-        float y1 = offset.Y + extents.Y + inflate;
-        float z1 = offset.Z + extents.Z + inflate;
+        float x0 = offset.X - inflate.X;
+        float y0 = offset.Y - inflate.Y;
+        float z0 = offset.Z - inflate.Z;
+        float x1 = offset.X + extents.X + inflate.X;
+        float y1 = offset.Y + extents.Y + inflate.Y;
+        float z1 = offset.Z + extents.Z + inflate.Z;
 
         float u0 = texCoords.X;
         float v0 = texCoords.Y;
@@ -185,6 +189,30 @@ public class Cube {
             }
 
 
+        }
+
+        return this;
+    }
+
+    /**
+     * Only the front and back faces, with their own UVs. For clothes which aren't a full unwrap.
+     * uf/ub = left edge of the front/back in the texture, tv = top edge, w/h = size in the texture.
+     * Ignores tex, inflate and mirror.
+     */
+    public Cube genFB(int xs, int ys, float uf, float ub, float tv, float w, float h) {
+        var a = offset;
+        var b = offset + extents;
+
+        vertices = new EntityVertex[8];
+        v = 0;
+
+        // same winding as in gen()
+        face(b, new Vector3(b.X, a.Y, b.Z), new Vector3(a.X, a.Y, b.Z), new Vector3(a.X, b.Y, b.Z), uf, uf + w, tv, tv + h, false); // front (north)
+        face(new Vector3(a.X, b.Y, a.Z), a, new Vector3(b.X, a.Y, a.Z), new Vector3(b.X, b.Y, a.Z), ub, ub + w, tv, tv + h, false); // back (south)
+
+        for (int i = 0; i < vertices.Length; i++) {
+            vertices[i].u /= xs;
+            vertices[i].v /= ys;
         }
 
         return this;

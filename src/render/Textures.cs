@@ -34,7 +34,9 @@ public class Textures {
     public const int LIGHTMAP_SIZE = 16;
 
     public readonly Rgba32[] lightmap = new Rgba32[256];
+    /** local player's skin, custom or default */
     public readonly BTexture2D human;
+    public readonly BTexture2D defSkin;
     public readonly BTexture2D cow;
     public readonly BTexture2D pig;
     public readonly BTexture2D zombie;
@@ -80,15 +82,10 @@ public class Textures {
 
         particleTex = get("textures/particle.png");
 
-        // load player skin from game directory (not assets/!)
-        human = new BTexture2D(Settings.instance.skinPath);
-        if (File.Exists(Settings.instance.skinPath)) {
-            human.loadFromFile(Settings.instance.skinPath);
-        }
-        else {
-            // fallback to the default skin in assets
-            human = get("character.png");
-        }
+        defSkin = get("textures/entity/character.png");
+        // own texture, not the cached one, so a custom skin doesn't leak into the default
+        human = new BTexture2D(defSkin.path!);
+        loadSkin();
 
         cow = get("textures/entity/cow.png");
         pig = get("textures/entity/pig.png");
@@ -170,17 +167,27 @@ public class Textures {
         clearSources();
         Game.graphics.invalidateTextures();
 
-        // register new sources
-        if (currentPack == null) {
-            Log.warn("Textures", "No texture pack loaded! Using direct file loading.");
-            addBlockSource("blocks.png");
-            addItemSource("items.png");
-        } else {
-            Log.info("Textures", $"Loading texture pack: {currentPack.name}");
-            currentPack.registerSources(this);
-        }
+        StitchResult blockResult, itemResult;
+        try {
+            // register new sources
+            if (currentPack == null) {
+                Log.warn("Textures", "No texture pack loaded! Using direct file loading.");
+                addBlockSource("blocks.png");
+                addItemSource("items.png");
+            } else {
+                Log.info("Textures", $"Loading texture pack: {currentPack.name}");
+                currentPack.registerSources(this);
+            }
 
-        var (blockResult, itemResult) = stitchAtlases();
+            (blockResult, itemResult) = stitchAtlases();
+        } catch (Exception e) when (blockTexture != null) {
+            // broken atlas on reload, keep the old one. on first load there's nothing to keep so let it crash
+            Log.warn("Textures", "Failed to reload atlases, keeping the old ones:");
+            Log.warn(e);
+            clearSources();
+            reloadCachedTextures();
+            return;
+        }
 
         // first load vs reload
         if (blockTexture == null) {
@@ -209,6 +216,26 @@ public class Textures {
                 Log.warn("Textures", $"Failed to reload texture {tex.path}:");
                 Log.warn(e);
             }
+        }
+
+        // null on first load
+        if (human != null) {
+            try {
+                loadSkin();
+            } catch (Exception e) {
+                Log.warn("Textures", "Failed to reload player skin:");
+                Log.warn(e);
+            }
+        }
+    }
+
+    /** Load the local player's skin: skinPath in the game directory if it exists, otherwise the default one */
+    public void loadSkin() {
+        var path = Settings.instance.skinPath;
+        if (File.Exists(path)) {
+            human.loadFromFile(path);
+        } else {
+            human.reload();
         }
     }
 

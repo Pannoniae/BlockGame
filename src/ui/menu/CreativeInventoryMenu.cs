@@ -33,9 +33,8 @@ public class CreativeInventoryMenu : InventoryMenu {
     public CreativeInventoryMenu(Vector2I guiPos) {
         this.guiPos = guiPos;
 
-        invTex?.Dispose();
-        invTex = new BTexture2D("textures/creative_inventory.png");
-        invTex.reload();
+        // shared + cached so it gets hot reloaded, don't dispose!
+        invTex = Game.textures.get("textures/creative_inventory.png");
 
         creativeCtx = (CreativeInventoryContext)Game.player.inventoryCtx;
 

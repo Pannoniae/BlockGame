@@ -40,9 +40,8 @@ public class FurnaceMenu : InventoryMenu {
         this.guiPos = guiPos;
         this.furnaceCtx = ctx;
 
-        invTex?.Dispose();
-        invTex = new BTexture2D("textures/furnace_inventory.png");
-        invTex.reload();
+        // shared + cached so it gets hot reloaded, don't dispose!
+        invTex = Game.textures.get("textures/furnace_inventory.png");
 
         resize(guiPos);
     }

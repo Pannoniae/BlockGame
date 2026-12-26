@@ -88,11 +88,10 @@ public class GUI {
         //shader = new InstantShader(GL, "shaders/batch.vert", "shaders/batch.frag");
         tb = Game.graphics.mainBatch;
         immediatetb = Game.graphics.immediateBatch;
-        guiTexture = new BTexture2D("textures/gui.png");
-        colourTexture = new BTexture2D("textures/debug.png");
+        // cached so they get hot reloaded
+        guiTexture = Game.textures.get("textures/gui.png");
+        colourTexture = Game.textures.get("textures/debug.png");
         nullTexture = new BTexture2D("textures/empty.png");
-        guiTexture.reload();
-        colourTexture.reload();
         instance = this;
         guiBlockShader = new Shader(Game.GL, nameof(guiBlockShader), "shaders/ui/simpleBlock.vert",
             "shaders/ui/simpleBlock.frag");

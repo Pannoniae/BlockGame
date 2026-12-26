@@ -27,15 +27,20 @@ public class HumanModel : EntityModel {
     // body overlay: 0.25 overhang on every side. the texture is drawn for 7x11x4, so shrink with inf to keep the UVs. unwrap at (0,0) -> 22x15 px.
     // UVs are generated lazily from the real texture size so the png can be any size
     public readonly Cube chest = new Cube().pos(0, 20, 0).off(-3.5f, -10.5f, -2f).ext(7, 11, 4).inf(-0.25f).tex(0, 0);
-    // top 10px of the arms, 12x13 px unwrap at (0,15), shared by both.
+    // chestplate png is 34x28: body at (0,0), arms at (22,15), legs front at (4,15) and back at (15,15)
+    // top 10px of the arms, 12x13 px unwrap at (22,15), shared by both.
     // 0.22 overhang on every side, just under the chest's 0.25 so the two don't z-fight at the shoulder
-    public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(0, 15).mirror();
-    public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(0, 15);
-    // boots: leg-sized, no overhang. own texture, 12x13 unwrap at (0,0)
-    public readonly Cube rightBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0).mirror();
-    public readonly Cube leftBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.03f).tex(0, 0);
-    // helmet: head-sized (8x8x8), no overhang. own texture, 32x16 unwrap at (0,0)
-    public readonly Cube helmet = new Cube().off(-4, 0, -4).ext(8, 8, 8).inf(0.03f).tex(0, 0);
+    public readonly Cube rightSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(22, 15).mirror();
+    public readonly Cube leftSleeve = new Cube().off(-1.5f, -12, -1.5f).ext(3, 10, 3).inf(0.22f).tex(22, 15);
+    // front + back of the legs, moves with them. 7x10 px per side, each leg gets one half (3.5px) so it lines up with the body above.
+    // 0.22 overhang except in the middle where the two halves meet, also stays just under the chest
+    public readonly Cube rightSkirt = new Cube().off(-1.5f, -10, -1.72f).ext(3.22f, 10, 3.44f);
+    public readonly Cube leftSkirt = new Cube().off(-1.72f, -10, -1.72f).ext(3.22f, 10, 3.44f);
+    // boots: leg-sized, 0.15 overhang on the sides, only 0.03 vertically so they don't sink into the ground (0 would z-fight with the sole). own texture, 12x13 unwrap at (0,0)
+    public readonly Cube rightBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.15f, 0.03f, 0.15f).tex(0, 0).mirror();
+    public readonly Cube leftBoot = new Cube().off(-1.5f, -10, -1.5f).ext(3, 10, 3).inf(0.15f, 0.03f, 0.15f).tex(0, 0);
+    // helmet: head-sized (8x8x8), 0.25 overhang on every side. own texture, 32x16 unwrap at (0,0)
+    public readonly Cube helmet = new Cube().off(-4, 0, -4).ext(8, 8, 8).inf(0.25f).tex(0, 0);
     // last texture size the armour UVs were generated for
     private int hw, hh, cw, ch, bw, bh;
 
@@ -51,6 +56,9 @@ public class HumanModel : EntityModel {
         var tex = Game.textures.human;
         if (e is Player player && player.skinTex != null) {
             tex = player.skinTex;
+        } else if (e is Player && e != Game.player) {
+            // no skin sent, don't put ours on them
+            tex = Game.textures.defSkin;
         }
         Game.graphics.tex(0, tex);
 
@@ -170,6 +178,9 @@ public class HumanModel : EntityModel {
                 chest.gen(cw, ch);
                 rightSleeve.gen(cw, ch);
                 leftSleeve.gen(cw, ch);
+                // +X is on the left when looking at the front, on the right when looking at the back
+                rightSkirt.genFB(cw, ch, 4, 18.5f, 15, 3.5f, 10);
+                leftSkirt.genFB(cw, ch, 7.5f, 15, 15, 3.5f, 10);
             }
 
             chest.position = body.position;
@@ -178,11 +189,17 @@ public class HumanModel : EntityModel {
             rightSleeve.rotation = rightArm.rotation;
             leftSleeve.position = leftArm.position;
             leftSleeve.rotation = leftArm.rotation;
+            rightSkirt.position = rightLeg.position;
+            rightSkirt.rotation = rightLeg.rotation;
+            leftSkirt.position = leftLeg.position;
+            leftSkirt.rotation = leftLeg.rotation;
 
             bind(ide, ctex);
             chest.xfrender(ide, mat, scale);
             rightSleeve.xfrender(ide, mat, scale);
             leftSleeve.xfrender(ide, mat, scale);
+            rightSkirt.xfrender(ide, mat, scale);
+            leftSkirt.xfrender(ide, mat, scale);
         }
 
         if (btex != null) {
