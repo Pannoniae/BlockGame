@@ -141,7 +141,7 @@ public class Item {
     public static Item WW_BOOTS;
     public static Item GOLD_HELMET;
     public static Item GOLD_CHESTPLATE;
-    public static Item GOLD_BOOTS;
+    public static Item GOLD_BOOTS; 
 
     public static UVPair uv(string source, int x, int y) {
         if (Net.mode.isDed()) {
