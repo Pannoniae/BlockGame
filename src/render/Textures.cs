@@ -46,6 +46,7 @@ public class Textures {
     public readonly BTexture2D fence;
     public readonly BTexture2D dodo;
     public readonly BTexture2D boa;
+    public readonly BTexture2D meme_pig;
 
     // texture pack management
     private readonly List<TexturePack> availablePacks = [];
@@ -96,6 +97,7 @@ public class Textures {
         fence = get("textures/entity/fence.png");
         dodo = get("textures/entity/dodo.png");
         boa = get("textures/entity/boa.png");
+        meme_pig = get("textures/entity/meme_pig.png");
 
         reloadAll();
     }

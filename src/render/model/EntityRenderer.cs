@@ -58,5 +58,6 @@ public static class EntityRenderers {
         register(Entities.DODO, new MobRenderer<Dodo>(new DodoModel()));
         register(Entities.BIGEYE, new MobRenderer<BigEye>(new BigEyeModel()));
         register(Entities.BOA, new MobRenderer<Boa>(new BoaModel()));
+        register(Entities.MEME_PIG, new MobRenderer<MemePig>(new MemePigModel(8)));
     }
 }

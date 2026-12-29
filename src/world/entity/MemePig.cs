@@ -5,7 +5,7 @@ using Molten.DoublePrecision;
 namespace BlockGame.world.entity;
 
 public class MemePig : Mob {
-    public MemePig(World world) : base(world, "pig") {
+    public MemePig(World world) : base(world, "meme_pig") {
         tex = "textures/entity/meme_pig.png";
         hp = 30;
     }

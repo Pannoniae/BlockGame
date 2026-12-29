@@ -11,6 +11,9 @@ using Button = BlockGame.ui.element.Button;
 namespace BlockGame.ui.menu;
 
 public class MainMenu : Menu {
+    /** slightly narrower than the visible part of title.png (712px, drawn at 1/4 gui scale = 178) */
+    private const int BUTTON_WIDTH = 176;
+
     public MainMenu() {
         var title = new Image(this, "title", "textures/title.png");
         title.setPosition(new Vector2I(0, -80));
@@ -24,6 +27,7 @@ public class MainMenu : Menu {
         var sp = new Button(this, "singleplayer", true, "Singleplayer");
         sp.setPosition(new Vector2I(0, -34));
         sp.centreContents();
+        sp.icon = Game.textures.get("textures/menu_dirt.png");
         sp.clicked += _ => {
             // we are *already* on the main thread; this is just needed so it executes a frame later
             // so we don't destroy the menu which we are clicking right now.
@@ -33,12 +37,15 @@ public class MainMenu : Menu {
         var button2 = new Button(this, "multiplayer", true, "Multiplayer");
         button2.setPosition(new Vector2I(0, -8));
         button2.centreContents();
+        button2.icon = Game.textures.get("textures/menu_mp.png");
         button2.clicked += _ => {
             Game.instance.executeOnMainThread(() => { Game.instance.switchTo(MULTIPLAYER_MENU); });
         };
         var settings = new Button(this, "settings", true, "Settings");
         settings.setPosition(new Vector2I(0, 18));
         settings.centreContents();
+        settings.icon = Game.textures.get("textures/menu_settings.png");
+        settings.iconInset = 1;
         settings.clicked += _ => {
             Game.instance.executeOnMainThread(() => {
                 Screen.SETTINGS_SCREEN.prevScreen = Screen.MAIN_MENU_SCREEN;
@@ -49,6 +56,8 @@ public class MainMenu : Menu {
         var discord = new Button(this, "discord", true, "Discord (click!)");
         discord.setPosition(new Vector2I(0, 44));
         discord.centreContents();
+        discord.icon = Game.textures.get("textures/menu_discord.png");
+        discord.iconInset = 1;
         discord.clicked += _ => {
             try {
                 Process.Start(new ProcessStartInfo {
@@ -67,6 +76,11 @@ public class MainMenu : Menu {
         button4.setPosition(new Vector2I(0, 70));
         button4.centreContents();
         button4.clicked += _ => Environment.Exit(0);
+
+        foreach (var b in new[] { sp, button2, settings, discord, button4 }) {
+            b.guiPosition.Width = BUTTON_WIDTH;
+        }
+
         addElement(title);
         addElement(subtitle);
         addElement(sp);

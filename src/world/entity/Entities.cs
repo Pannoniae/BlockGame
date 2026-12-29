@@ -35,13 +35,13 @@ public class Entities {
 
     public static int COW;
     public static int PIG;
-    public static int MEME_PIG;
     public static int ZOMBIE;
     public static int EYE;
     public static int MUMMY;
     public static int DODO;
     public static int BIGEYE;
     public static int BOA;
+    public static int MEME_PIG;
 
     /** spawn metadata for each entity type */
     public static XUList<SpawnType> spawnType => Registry.ENTITIES.spawnType;
@@ -82,6 +82,7 @@ public class Entities {
         spawnType[DODO] = SpawnType.PASSIVE;
         spawnType[BIGEYE] = SpawnType.HOSTILE;
         spawnType[BOA] = SpawnType.JUNGLE;
+        spawnType[MEME_PIG] = SpawnType.HOSTILE;
     }
 
     /**
