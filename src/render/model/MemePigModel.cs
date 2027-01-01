@@ -36,7 +36,7 @@ public class MemePigModel : EntityModel {
         // calculate interpolated rotations
         var interpRot = e.interpRot(interp);
         var interpBodyRot = e.interpBodyRot(interp);
-
+ 
         // calculate head rotation relative to body
         var headRotY = interpRot.Y - interpBodyRot.Y;
 
